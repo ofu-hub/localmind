@@ -2,7 +2,7 @@
 
 services:
   api:
-    container_name: localmind-api
+    container_name: api-localmind-dev
     build:
       context: .
       dockerfile: src/LocalMind.Api/Dockerfile
@@ -24,7 +24,7 @@ services:
       - localmind_storage:/app/storage
 
   postgres:
-    container_name: localmind-postgres
+    container_name: postgres-localmind-dev
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-localmind}
@@ -36,7 +36,7 @@ services:
       - localmind_postgres:/var/lib/postgresql/data
 
   qdrant:
-    container_name: localmind-qdrant
+    container_name: qdrant-localmind-dev
     image: ${QDRANT_IMAGE:-qdrant/qdrant:latest}
     ports:
       - "6333:6333"
@@ -45,7 +45,7 @@ services:
       - localmind_qdrant:/qdrant/storage
 
   ollama:
-    container_name: localmind-ollama
+    container_name: ollama-localmind-dev
     image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
     ports:
       - "11434:11434"

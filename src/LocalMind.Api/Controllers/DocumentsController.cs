@@ -8,6 +8,8 @@ namespace LocalMind.Api.Controllers;
 [Route("api/v1/documents")]
 public sealed class DocumentsController(IDocumentService documentService) : ControllerBase
 {
+    private const string GetDocumentByIdRouteName = "GetDocumentById";
+
     [HttpPost]
     [ProducesResponseType(typeof(DocumentUploadResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -32,7 +34,7 @@ public sealed class DocumentsController(IDocumentService documentService) : Cont
                 new UploadDocumentCommand(request.File.FileName, contentType, request.File.Length, stream),
                 cancellationToken);
 
-            return CreatedAtAction(nameof(GetByIdAsync), new { documentId = response.DocumentId }, response);
+            return CreatedAtRoute(GetDocumentByIdRouteName, new { documentId = response.DocumentId }, response);
         }
         catch (ArgumentException exception)
         {
@@ -41,7 +43,7 @@ public sealed class DocumentsController(IDocumentService documentService) : Cont
         }
     }
 
-    [HttpGet("{documentId:guid}")]
+    [HttpGet("{documentId:guid}", Name = GetDocumentByIdRouteName)]
     [ProducesResponseType(typeof(DocumentDetailsResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<DocumentDetailsResponse>> GetByIdAsync(Guid documentId, CancellationToken cancellationToken)
