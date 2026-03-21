@@ -20,7 +20,7 @@ public sealed class SearchController(ISearchService searchService) : ControllerB
 
         try
         {
-            var response = await searchService.SearchAsync(new SearchQuery(request.Query, request.Limit), cancellationToken);
+            var response = await searchService.SearchAsync(new SearchQuery(request.Query, request.Limit, request.DocumentIds), cancellationToken);
             return Ok(response);
         }
         catch (ArgumentOutOfRangeException exception)
@@ -35,4 +35,5 @@ public sealed class SearchRequest
 {
     public string Query { get; init; } = string.Empty;
     public int Limit { get; init; } = 5;
+    public IReadOnlyCollection<Guid>? DocumentIds { get; init; }
 }

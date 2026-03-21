@@ -6,4 +6,5 @@ public interface IDocumentRepository
 {
     Task AddAsync(Document document, CancellationToken cancellationToken);
     Task<Document?> GetByIdAsync(Guid documentId, CancellationToken cancellationToken);
+    Task<IReadOnlySet<Guid>> ListSearchableIdsAsync(IReadOnlyCollection<Guid> documentIds, CancellationToken cancellationToken);
 }

@@ -19,6 +19,7 @@ public sealed class DocumentService : IDocumentService
     private readonly IIndexingJobRepository _indexingJobRepository;
     private readonly IDocumentsUnitOfWork _unitOfWork;
     private readonly IFileStorage _fileStorage;
+    private readonly IDocumentVectorCleanup _documentVectorCleanup;
     private readonly TimeProvider _timeProvider;
 
     public DocumentService(
@@ -27,6 +28,7 @@ public sealed class DocumentService : IDocumentService
         IIndexingJobRepository indexingJobRepository,
         IDocumentsUnitOfWork unitOfWork,
         IFileStorage fileStorage,
+        IDocumentVectorCleanup documentVectorCleanup,
         TimeProvider timeProvider)
     {
         _documentRepository = documentRepository;
@@ -34,6 +36,7 @@ public sealed class DocumentService : IDocumentService
         _indexingJobRepository = indexingJobRepository;
         _unitOfWork = unitOfWork;
         _fileStorage = fileStorage;
+        _documentVectorCleanup = documentVectorCleanup;
         _timeProvider = timeProvider;
     }
 
@@ -108,5 +111,46 @@ public sealed class DocumentService : IDocumentService
             indexingJob?.AttemptCount,
             indexingJob?.CompletedAtUtc,
             indexingJob?.ErrorMessage);
+    }
+
+    public async Task<DocumentReindexResponse?> ReindexAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        var document = await _documentRepository.GetByIdAsync(documentId, cancellationToken);
+        if (document is null)
+        {
+            return null;
+        }
+
+        var latestJob = await _indexingJobRepository.GetLatestForDocumentAsync(documentId, cancellationToken);
+        if (latestJob?.Status is IndexingJobStatus.Pending or IndexingJobStatus.Processing)
+        {
+            throw new InvalidOperationException("Document already has an active indexing job.");
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        var jobId = Guid.NewGuid();
+        document.MarkPendingIndexing(now);
+        await _indexingJobRepository.AddAsync(IndexingJob.Create(jobId, documentId, now), cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return new DocumentReindexResponse(document.Id, document.Status, jobId, IndexingJobStatus.Pending, now);
+    }
+
+    public async Task<bool> DeleteAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        var document = await _documentRepository.GetByIdAsync(documentId, cancellationToken);
+        if (document is null)
+        {
+            return false;
+        }
+
+        var now = _timeProvider.GetUtcNow();
+        document.MarkDeleted(now);
+        await _documentChunkRepository.DeleteByDocumentIdAsync(documentId, cancellationToken);
+        await _indexingJobRepository.DeleteByDocumentIdAsync(documentId, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await _documentVectorCleanup.DeleteByDocumentIdAsync(documentId, cancellationToken);
+        await _fileStorage.DeleteAsync(document.StoragePath, cancellationToken);
+        return true;
     }
 }

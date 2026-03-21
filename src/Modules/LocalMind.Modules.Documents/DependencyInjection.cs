@@ -1,5 +1,5 @@
-using Microsoft.Extensions.DependencyInjection;
 using LocalMind.Modules.Documents.Application;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LocalMind.Modules.Documents;
 

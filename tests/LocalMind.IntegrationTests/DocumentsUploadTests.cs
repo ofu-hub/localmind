@@ -5,7 +5,6 @@ using LocalMind.Infrastructure.Options;
 using LocalMind.Infrastructure.Persistence;
 using LocalMind.Infrastructure.Persistence.Repositories;
 using LocalMind.Infrastructure.Storage;
-using LocalMind.Modules.AIProviders.Abstractions;
 using LocalMind.Modules.Documents;
 using LocalMind.Modules.Documents.Abstractions;
 using LocalMind.Modules.Documents.Application;
@@ -14,6 +13,8 @@ using LocalMind.Modules.Indexing.Abstractions;
 using LocalMind.Modules.Indexing.Domain;
 using LocalMind.Modules.Search.Abstractions;
 using LocalMind.Modules.Search.Application;
+using LocalMind.Modules.Settings.Abstractions;
+using LocalMind.Modules.Settings;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
@@ -35,33 +36,7 @@ public sealed class DocumentsUploadTests : IAsyncDisposable
     [Fact]
     public async Task Upload_should_store_file_index_vectors_and_return_search_results()
     {
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddOptions();
-        services.AddDocumentsModule();
-        services.AddScoped<ISearchService, SearchService>();
-        services.AddSingleton(TimeProvider.System);
-        services.Configure<StorageOptions>(options => options.RootPath = _storageRootPath);
-        services.Configure<IndexingWorkerOptions>(options =>
-        {
-            options.PollingIntervalSeconds = 1;
-            options.ChunkSizeCharacters = 32;
-            options.ChunkOverlapCharacters = 8;
-            options.TextPreviewLength = 24;
-        });
-        services.AddDbContext<LocalMindDbContext>(options => options.UseSqlite(_connection));
-        services.AddScoped<IDocumentRepository, DocumentRepository>();
-        services.AddScoped<IDocumentChunkRepository, DocumentChunkRepository>();
-        services.AddScoped<LocalMind.Modules.Indexing.Abstractions.IIndexingJobRepository, IndexingJobRepository>();
-        services.AddScoped<IDocumentsUnitOfWork, DocumentsUnitOfWork>();
-        services.AddScoped<IFileStorage, LocalFileStorage>();
-        services.AddScoped<IDocumentContentExtractor, DocumentContentExtractor>();
-        services.AddScoped<ITextChunker, TextChunker>();
-        services.AddSingleton<IEmbeddingModel, FakeEmbeddingModel>();
-        services.AddSingleton<IVectorStore, InMemoryVectorStore>();
-        services.AddScoped<DocumentIndexingProcessor>();
-        services.AddScoped<DocumentsController>();
-        services.AddScoped<SearchController>();
+        var services = CreateServices();
 
         await using var serviceProvider = services.BuildServiceProvider();
         await using var scope = serviceProvider.CreateAsyncScope();
@@ -101,7 +76,8 @@ public sealed class DocumentsUploadTests : IAsyncDisposable
         var searchResult = await searchController.SearchAsync(new SearchRequest
         {
             Query = "semantic search markdown",
-            Limit = 3
+            Limit = 3,
+            DocumentIds = [uploadPayload.DocumentId]
         }, CancellationToken.None);
         var searchOk = Assert.IsType<OkObjectResult>(searchResult.Result);
         var searchResponse = Assert.IsType<SearchResponse>(searchOk.Value);
@@ -126,6 +102,44 @@ public sealed class DocumentsUploadTests : IAsyncDisposable
         Assert.Contains("semantic search", searchResponse.Results[0].Content, StringComparison.OrdinalIgnoreCase);
     }
 
+    private ServiceCollection CreateServices()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddOptions();
+        services.AddDocumentsModule();
+        services.AddSettingsModule();
+        services.AddScoped<ISearchService, SearchService>();
+        services.AddSingleton(TimeProvider.System);
+        services.Configure<StorageOptions>(options => options.RootPath = _storageRootPath);
+        services.Configure<IndexingWorkerOptions>(options =>
+        {
+            options.PollingIntervalSeconds = 1;
+            options.ChunkSizeCharacters = 32;
+            options.ChunkOverlapCharacters = 8;
+            options.TextPreviewLength = 24;
+        });
+        services.AddDbContext<LocalMindDbContext>(options => options.UseSqlite(_connection));
+        services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<IDocumentChunkRepository, DocumentChunkRepository>();
+        services.AddScoped<IIndexingJobRepository, IndexingJobRepository>();
+        services.AddScoped<IDocumentsUnitOfWork, DocumentsUnitOfWork>();
+        services.AddScoped<IAiSettingsRepository, AiSettingsRepository>();
+        services.AddScoped<ISettingsUnitOfWork, SettingsUnitOfWork>();
+        services.AddSingleton<IAiDefaultsProvider, FakeAiDefaultsProvider>();
+        services.AddScoped<IFileStorage, LocalFileStorage>();
+        services.AddScoped<LocalMind.Modules.Documents.Abstractions.IDocumentVectorCleanup, InMemoryDocumentVectorCleanup>();
+        services.AddScoped<IDocumentContentExtractor, DocumentContentExtractor>();
+        services.AddScoped<ITextChunker, TextChunker>();
+        services.AddSingleton<LocalMind.Modules.AIProviders.Abstractions.IEmbeddingModel, FakeEmbeddingModel>();
+        services.AddSingleton<IVectorStore, InMemoryVectorStore>();
+        services.AddScoped<DocumentIndexingProcessor>();
+        services.AddScoped<DocumentsController>();
+        services.AddScoped<SearchController>();
+
+        return services;
+    }
+
     public async ValueTask DisposeAsync()
     {
         await _connection.DisposeAsync();
@@ -135,94 +149,6 @@ public sealed class DocumentsUploadTests : IAsyncDisposable
             Directory.Delete(_storageRootPath, recursive: true);
         }
     }
-
-    private sealed class FakeEmbeddingModel : IEmbeddingModel
-    {
-        public Task<IReadOnlyList<float[]>> GenerateAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken)
-        {
-            var vectors = inputs.Select(CreateVector).ToArray();
-            return Task.FromResult<IReadOnlyList<float[]>>(vectors);
-        }
-
-        private static float[] CreateVector(string input)
-        {
-            var vector = new float[27];
-            foreach (var character in input.ToLowerInvariant())
-            {
-                if (character is >= 'a' and <= 'z')
-                {
-                    vector[character - 'a'] += 1;
-                }
-            }
-
-            vector[26] = input.Length;
-            return vector;
-        }
-    }
-
-    private sealed class InMemoryVectorStore : IVectorStore
-    {
-        private readonly List<VectorizedDocumentChunk> _chunks = [];
-
-        public Task UpsertAsync(IReadOnlyList<VectorizedDocumentChunk> chunks, CancellationToken cancellationToken)
-        {
-            foreach (var chunk in chunks)
-            {
-                _chunks.RemoveAll(existing => existing.ChunkId == chunk.ChunkId);
-                _chunks.Add(chunk);
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task DeleteByDocumentIdAsync(Guid documentId, CancellationToken cancellationToken)
-        {
-            _chunks.RemoveAll(chunk => chunk.DocumentId == documentId);
-            return Task.CompletedTask;
-        }
-
-        public Task<IReadOnlyList<SemanticSearchMatch>> SearchAsync(float[] vector, int limit, CancellationToken cancellationToken)
-        {
-            var matches = _chunks
-                .Select(chunk => new SemanticSearchMatch(
-                    chunk.ChunkId,
-                    chunk.DocumentId,
-                    chunk.FileName,
-                    chunk.ChunkIndex,
-                    chunk.Content,
-                    chunk.TextPreview,
-                    CosineSimilarity(vector, chunk.Vector),
-                    chunk.PageNumber,
-                    chunk.SectionTitle,
-                    chunk.TokenCount,
-                    chunk.CharStart,
-                    chunk.CharEnd))
-                .OrderByDescending(match => match.Score)
-                .Take(limit)
-                .ToArray();
-
-            return Task.FromResult<IReadOnlyList<SemanticSearchMatch>>(matches);
-        }
-
-        private static double CosineSimilarity(float[] left, float[] right)
-        {
-            double dot = 0;
-            double leftNorm = 0;
-            double rightNorm = 0;
-
-            for (var index = 0; index < left.Length; index++)
-            {
-                dot += left[index] * right[index];
-                leftNorm += left[index] * left[index];
-                rightNorm += right[index] * right[index];
-            }
-
-            if (leftNorm == 0 || rightNorm == 0)
-            {
-                return 0;
-            }
-
-            return dot / (Math.Sqrt(leftNorm) * Math.Sqrt(rightNorm));
-        }
-    }
 }
+
+

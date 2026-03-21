@@ -51,6 +51,33 @@ public sealed class DocumentsController(IDocumentService documentService) : Cont
         var document = await documentService.GetByIdAsync(documentId, cancellationToken);
         return document is null ? NotFound() : Ok(document);
     }
+
+    [HttpPost("{documentId:guid}/reindex")]
+    [ProducesResponseType(typeof(DocumentReindexResponse), StatusCodes.Status202Accepted)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DocumentReindexResponse>> ReindexAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var response = await documentService.ReindexAsync(documentId, cancellationToken);
+            return response is null ? NotFound() : Accepted(response);
+        }
+        catch (InvalidOperationException exception)
+        {
+            ModelState.AddModelError(nameof(documentId), exception.Message);
+            return Conflict(new ValidationProblemDetails(ModelState));
+        }
+    }
+
+    [HttpDelete("{documentId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        var deleted = await documentService.DeleteAsync(documentId, cancellationToken);
+        return deleted ? NoContent() : NotFound();
+    }
 }
 
 public sealed class UploadDocumentRequest

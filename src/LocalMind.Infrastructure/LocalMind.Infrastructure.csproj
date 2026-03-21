@@ -11,6 +11,7 @@
     <ProjectReference Include="..\Modules\LocalMind.Modules.Documents\LocalMind.Modules.Documents.csproj" />
     <ProjectReference Include="..\Modules\LocalMind.Modules.Indexing\LocalMind.Modules.Indexing.csproj" />
     <ProjectReference Include="..\Modules\LocalMind.Modules.Search\LocalMind.Modules.Search.csproj" />
+    <ProjectReference Include="..\Modules\LocalMind.Modules.Settings\LocalMind.Modules.Settings.csproj" />
   </ItemGroup>
 
   <ItemGroup>

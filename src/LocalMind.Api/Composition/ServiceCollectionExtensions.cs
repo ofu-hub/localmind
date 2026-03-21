@@ -2,6 +2,7 @@ using LocalMind.Modules.Chat;
 using LocalMind.Modules.Chat.Application;
 using LocalMind.Modules.Documents;
 using LocalMind.Modules.Search.Application;
+using LocalMind.Modules.Settings;
 
 namespace LocalMind.Api.Composition;
 
@@ -11,6 +12,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddDocumentsModule();
         services.AddChatModule();
+        services.AddSettingsModule();
         services.AddScoped<ISearchService, SearchService>();
         return services;
     }

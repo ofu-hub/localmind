@@ -19,4 +19,11 @@ public sealed class IndexingJobRepository(LocalMindDbContext dbContext) : IIndex
             .OrderByDescending(indexingJob => indexingJob.CreatedAtUtc)
             .FirstOrDefault();
     }
+
+    public Task DeleteByDocumentIdAsync(Guid documentId, CancellationToken cancellationToken)
+    {
+        return dbContext.IndexingJobs
+            .Where(indexingJob => indexingJob.DocumentId == documentId)
+            .ExecuteDeleteAsync(cancellationToken);
+    }
 }

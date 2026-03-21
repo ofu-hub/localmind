@@ -65,8 +65,25 @@ public sealed class Document
         return new Document(id, originalFileName, storedFileName, contentType, storagePath, sizeBytes, checksum, createdAtUtc);
     }
 
+    public void MarkPendingIndexing(DateTimeOffset updatedAtUtc)
+    {
+        if (Status == DocumentStatus.Deleted)
+        {
+            throw new InvalidOperationException("Deleted documents cannot be reindexed.");
+        }
+
+        Status = DocumentStatus.Uploaded;
+        FailureReason = null;
+        UpdatedAtUtc = updatedAtUtc;
+    }
+
     public void MarkProcessing(DateTimeOffset updatedAtUtc)
     {
+        if (Status == DocumentStatus.Deleted)
+        {
+            throw new InvalidOperationException("Deleted documents cannot be processed.");
+        }
+
         Status = DocumentStatus.Processing;
         FailureReason = null;
         UpdatedAtUtc = updatedAtUtc;
@@ -74,6 +91,11 @@ public sealed class Document
 
     public void MarkAvailable(DateTimeOffset updatedAtUtc)
     {
+        if (Status == DocumentStatus.Deleted)
+        {
+            throw new InvalidOperationException("Deleted documents cannot become available.");
+        }
+
         Status = DocumentStatus.Available;
         FailureReason = null;
         LastIndexedAtUtc = updatedAtUtc;
@@ -84,8 +106,20 @@ public sealed class Document
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(failureReason);
 
+        if (Status == DocumentStatus.Deleted)
+        {
+            throw new InvalidOperationException("Deleted documents cannot be marked as failed.");
+        }
+
         Status = DocumentStatus.Failed;
         FailureReason = failureReason;
+        UpdatedAtUtc = updatedAtUtc;
+    }
+
+    public void MarkDeleted(DateTimeOffset updatedAtUtc)
+    {
+        Status = DocumentStatus.Deleted;
+        FailureReason = null;
         UpdatedAtUtc = updatedAtUtc;
     }
 }

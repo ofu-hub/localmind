@@ -85,8 +85,9 @@ public sealed class QdrantVectorStore : IVectorStore, IDisposable
 
         var request = new QdrantDeletePointsRequest(
             new QdrantFilter([
-                new QdrantMatchCondition("document_id", new QdrantMatch(documentId.ToString()))
-            ]));
+                new QdrantMatchCondition("document_id", new QdrantMatch(documentId.ToString()), null)
+            ],
+            null));
 
         using var response = await _httpClient.PostAsJsonAsync($"collections/{_collectionName}/points/delete?wait=true", request, _serializerOptions, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
@@ -100,7 +101,7 @@ public sealed class QdrantVectorStore : IVectorStore, IDisposable
         }
     }
 
-    public async Task<IReadOnlyList<SemanticSearchMatch>> SearchAsync(float[] vector, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<SemanticSearchMatch>> SearchAsync(float[] vector, int limit, IReadOnlyCollection<Guid>? documentIds, CancellationToken cancellationToken)
     {
         if (limit <= 0 || vector.Length == 0)
         {
@@ -112,7 +113,8 @@ public sealed class QdrantVectorStore : IVectorStore, IDisposable
             return Array.Empty<SemanticSearchMatch>();
         }
 
-        var request = new QdrantSearchRequest(vector, limit, true, false);
+        var filter = BuildDocumentFilter(documentIds);
+        var request = new QdrantSearchRequest(vector, limit, true, false, filter);
         using var response = await _httpClient.PostAsJsonAsync($"collections/{_collectionName}/points/search", request, _serializerOptions, cancellationToken);
         if (response.StatusCode == HttpStatusCode.NotFound)
         {
@@ -224,6 +226,21 @@ public sealed class QdrantVectorStore : IVectorStore, IDisposable
         return true;
     }
 
+    private static QdrantFilter? BuildDocumentFilter(IReadOnlyCollection<Guid>? documentIds)
+    {
+        if (documentIds is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var conditions = documentIds
+            .Distinct()
+            .Select(documentId => new QdrantMatchCondition("document_id", new QdrantMatch(documentId.ToString()), null))
+            .ToArray();
+
+        return new QdrantFilter(null, conditions);
+    }
+
     private static async Task<int> ReadVectorSizeAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {
         await using var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -265,10 +282,10 @@ public sealed class QdrantVectorStore : IVectorStore, IDisposable
         int CharStart,
         int CharEnd);
     private sealed record QdrantDeletePointsRequest(QdrantFilter Filter);
-    private sealed record QdrantFilter(IReadOnlyList<QdrantMatchCondition> Must);
-    private sealed record QdrantMatchCondition(string Key, QdrantMatch Match);
+    private sealed record QdrantFilter(IReadOnlyList<QdrantMatchCondition>? Must, IReadOnlyList<QdrantMatchCondition>? Should);
+    private sealed record QdrantMatchCondition(string Key, QdrantMatch Match, object? Range);
     private sealed record QdrantMatch(string Value);
-    private sealed record QdrantSearchRequest(float[] Vector, int Limit, bool WithPayload, bool WithVector);
+    private sealed record QdrantSearchRequest(float[] Vector, int Limit, bool WithPayload, bool WithVector, QdrantFilter? Filter);
     private sealed record QdrantSearchResponse(IReadOnlyList<QdrantSearchResult>? Result);
     private sealed record QdrantSearchResult(double Score, QdrantPayload Payload);
 }
