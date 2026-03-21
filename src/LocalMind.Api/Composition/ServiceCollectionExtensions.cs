@@ -1,6 +1,7 @@
 using LocalMind.Modules.Chat;
 using LocalMind.Modules.Chat.Application;
 using LocalMind.Modules.Documents;
+using LocalMind.Modules.Indexing.Application;
 using LocalMind.Modules.Search.Application;
 using LocalMind.Modules.Settings;
 
@@ -14,6 +15,7 @@ public static class ServiceCollectionExtensions
         services.AddChatModule();
         services.AddSettingsModule();
         services.AddScoped<ISearchService, SearchService>();
+        services.AddScoped<IIndexingJobQueryService, IndexingJobQueryService>();
         return services;
     }
 

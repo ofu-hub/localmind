@@ -1,5 +1,6 @@
 using System.Net.Mime;
 using LocalMind.Modules.Documents.Application;
+using LocalMind.Modules.Documents.Domain;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LocalMind.Api.Controllers;
@@ -9,6 +10,28 @@ namespace LocalMind.Api.Controllers;
 public sealed class DocumentsController(IDocumentService documentService) : ControllerBase
 {
     private const string GetDocumentByIdRouteName = "GetDocumentById";
+
+    [HttpGet]
+    [ProducesResponseType(typeof(DocumentListResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<DocumentListResponse>> ListAsync(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? query = null,
+        [FromQuery] DocumentStatus? status = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var response = await documentService.ListAsync(new ListDocumentsQuery(page, pageSize, query, status), cancellationToken);
+            return Ok(response);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            ModelState.AddModelError(nameof(pageSize), exception.Message);
+            return ValidationProblem(ModelState);
+        }
+    }
 
     [HttpPost]
     [ProducesResponseType(typeof(DocumentUploadResponse), StatusCodes.Status201Created)]

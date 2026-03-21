@@ -1,13 +1,15 @@
 using LocalMind.Modules.AIProviders.Abstractions;
 using LocalMind.Modules.Documents.Abstractions;
 using LocalMind.Modules.Search.Abstractions;
+using Microsoft.Extensions.Logging;
 
 namespace LocalMind.Modules.Search.Application;
 
 public sealed class SearchService(
     IEmbeddingModel embeddingModel,
     IVectorStore vectorStore,
-    IDocumentRepository documentRepository) : ISearchService
+    IDocumentRepository documentRepository,
+    ILogger<SearchService> logger) : ISearchService
 {
     private const int DefaultLimit = 5;
     private const int MaxLimit = 20;
@@ -34,6 +36,7 @@ public sealed class SearchService(
             searchableDocumentIds = await documentRepository.ListSearchableIdsAsync(filteredDocumentIds, cancellationToken);
             if (searchableDocumentIds.Count == 0)
             {
+                logger.LogInformation("Search query '{Query}' returned no searchable documents after filtering.", normalizedQuery);
                 return new SearchResponse(normalizedQuery, normalizedLimit, Array.Empty<SearchResultItem>());
             }
         }
@@ -62,6 +65,12 @@ public sealed class SearchService(
                 match.CharStart,
                 match.CharEnd))
             .ToArray();
+
+        logger.LogInformation(
+            "Search query '{Query}' completed with {ResultCount} results and limit {Limit}.",
+            normalizedQuery,
+            results.Length,
+            normalizedLimit);
 
         return new SearchResponse(normalizedQuery, normalizedLimit, results);
     }

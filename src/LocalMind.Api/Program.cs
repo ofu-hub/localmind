@@ -1,4 +1,5 @@
 using LocalMind.Api.Composition;
+using LocalMind.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -33,17 +34,19 @@ if (app.Environment.IsDevelopment())
     app.MapGet("/swagger", () => Results.Redirect("/swagger/index.html"));
 }
 
+app.UseMiddleware<RequestCorrelationMiddleware>();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseAuthorization();
 
 app.MapControllers();
 app.MapHealthChecks("/health");
-app.MapGet("/", () => Results.Ok(new
+app.MapGet("/", (HttpContext context) => Results.Ok(new
 {
     service = "LocalMind API",
     status = "ready",
-    environment = app.Environment.EnvironmentName
+    environment = app.Environment.EnvironmentName,
+    correlationId = context.TraceIdentifier
 }));
 
 app.Run();

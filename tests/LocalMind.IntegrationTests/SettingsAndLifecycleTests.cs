@@ -8,7 +8,9 @@ using LocalMind.Infrastructure.Storage;
 using LocalMind.Modules.Documents;
 using LocalMind.Modules.Documents.Abstractions;
 using LocalMind.Modules.Documents.Application;
+using LocalMind.Modules.Documents.Domain;
 using LocalMind.Modules.Indexing.Abstractions;
+using LocalMind.Modules.Indexing.Application;
 using LocalMind.Modules.Indexing.Domain;
 using LocalMind.Modules.Search.Abstractions;
 using LocalMind.Modules.Search.Application;
@@ -34,7 +36,7 @@ public sealed class SettingsAndLifecycleTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task Settings_delete_and_reindex_should_keep_runtime_state_consistent()
+    public async Task Settings_delete_reindex_and_operator_endpoints_should_keep_runtime_state_consistent()
     {
         var services = new ServiceCollection();
         services.AddLogging();
@@ -42,6 +44,7 @@ public sealed class SettingsAndLifecycleTests : IAsyncDisposable
         services.AddDocumentsModule();
         services.AddSettingsModule();
         services.AddScoped<ISearchService, SearchService>();
+        services.AddScoped<IIndexingJobQueryService, IndexingJobQueryService>();
         services.AddSingleton(TimeProvider.System);
         services.Configure<StorageOptions>(options => options.RootPath = _storageRootPath);
         services.Configure<IndexingWorkerOptions>(options =>
@@ -69,6 +72,7 @@ public sealed class SettingsAndLifecycleTests : IAsyncDisposable
         services.AddScoped<DocumentsController>();
         services.AddScoped<SearchController>();
         services.AddScoped<SettingsController>();
+        services.AddScoped<IndexingJobsController>();
 
         await using var serviceProvider = services.BuildServiceProvider();
         await using var scope = serviceProvider.CreateAsyncScope();
@@ -78,6 +82,7 @@ public sealed class SettingsAndLifecycleTests : IAsyncDisposable
         var documentsController = scope.ServiceProvider.GetRequiredService<DocumentsController>();
         var searchController = scope.ServiceProvider.GetRequiredService<SearchController>();
         var settingsController = scope.ServiceProvider.GetRequiredService<SettingsController>();
+        var indexingJobsController = scope.ServiceProvider.GetRequiredService<IndexingJobsController>();
         var processor = scope.ServiceProvider.GetRequiredService<DocumentIndexingProcessor>();
 
         var initialSettingsResult = await settingsController.GetAsync(CancellationToken.None);
@@ -104,6 +109,12 @@ public sealed class SettingsAndLifecycleTests : IAsyncDisposable
         Assert.True(await processor.ProcessNextPendingAsync(CancellationToken.None));
         Assert.True(await processor.ProcessNextPendingAsync(CancellationToken.None));
 
+        var documentListResult = await documentsController.ListAsync(page: 1, pageSize: 10, cancellationToken: CancellationToken.None);
+        var documentListOk = Assert.IsType<OkObjectResult>(documentListResult.Result);
+        var documentList = Assert.IsType<DocumentListResponse>(documentListOk.Value);
+        Assert.Equal(2, documentList.TotalCount);
+        Assert.Equal(2, documentList.Items.Count);
+
         var filteredSearchResult = await searchController.SearchAsync(new SearchRequest
         {
             Query = "retained phrase",
@@ -117,7 +128,9 @@ public sealed class SettingsAndLifecycleTests : IAsyncDisposable
 
         var deleteResult = await documentsController.DeleteAsync(firstDocument.DocumentId, CancellationToken.None);
         Assert.IsType<NoContentResult>(deleteResult);
-        Assert.Null(await documentsController.GetByIdAsync(firstDocument.DocumentId, CancellationToken.None).ContinueWith(task => (task.Result.Result as OkObjectResult)?.Value));
+
+        var deletedDocumentResult = await documentsController.GetByIdAsync(firstDocument.DocumentId, CancellationToken.None);
+        Assert.IsType<NotFoundResult>(deletedDocumentResult.Result);
 
         var searchAfterDeleteResult = await searchController.SearchAsync(new SearchRequest
         {
@@ -133,12 +146,19 @@ public sealed class SettingsAndLifecycleTests : IAsyncDisposable
         var reindexAccepted = Assert.IsType<AcceptedResult>(reindexResult.Result);
         var reindexPayload = Assert.IsType<DocumentReindexResponse>(reindexAccepted.Value);
         Assert.Equal(IndexingJobStatus.Pending, reindexPayload.IndexingJobStatus);
+
+        var indexingJobResult = await indexingJobsController.GetByIdAsync(reindexPayload.IndexingJobId, CancellationToken.None);
+        var indexingJobOk = Assert.IsType<OkObjectResult>(indexingJobResult.Result);
+        var indexingJob = Assert.IsType<IndexingJobDetailsResponse>(indexingJobOk.Value);
+        Assert.Equal(secondDocument.DocumentId, indexingJob.DocumentId);
+        Assert.Equal(IndexingJobStatus.Pending, indexingJob.Status);
+
         Assert.True(await processor.ProcessNextPendingAsync(CancellationToken.None));
 
         var secondDocumentDetailsResult = await documentsController.GetByIdAsync(secondDocument.DocumentId, CancellationToken.None);
         var secondDocumentDetailsOk = Assert.IsType<OkObjectResult>(secondDocumentDetailsResult.Result);
         var secondDocumentDetails = Assert.IsType<DocumentDetailsResponse>(secondDocumentDetailsOk.Value);
-        Assert.Equal(LocalMind.Modules.Documents.Domain.DocumentStatus.Available, secondDocumentDetails.Status);
+        Assert.Equal(DocumentStatus.Available, secondDocumentDetails.Status);
         Assert.Equal(IndexingJobStatus.Completed, secondDocumentDetails.IndexingJobStatus);
 
         Assert.NotNull(await dbContext.AiSettings.SingleOrDefaultAsync());
@@ -171,5 +191,3 @@ public sealed class SettingsAndLifecycleTests : IAsyncDisposable
         }
     }
 }
-
-
