@@ -2,7 +2,7 @@
   padding: var(--page-padding);
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .hero {
@@ -10,7 +10,8 @@
   justify-content: space-between;
   align-items: center;
   gap: 2rem;
-  padding: 1.75rem 2rem;
+  padding: 1.6rem 2rem;
+  min-height: 10.2rem;
   border-radius: 1.75rem;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.62)),
@@ -20,11 +21,13 @@
 }
 
 .heroContent {
-  max-width: 58rem;
+  max-width: 42rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.eyebrow,
-.panelLabel {
+.eyebrow {
   margin: 0;
   color: var(--accent-strong);
   letter-spacing: 0.12em;
@@ -34,17 +37,16 @@
 }
 
 .title {
-  margin: 0.8rem 0 0;
-  max-width: 18ch;
-  font-size: clamp(2rem, 3vw, 3rem);
-  line-height: 1.02;
+  margin: 0.7rem 0 0;
+  font-size: clamp(2.35rem, 3.2vw, 3.15rem);
+  line-height: 1;
 }
 
-.description {
-  margin: 1rem 0 0;
-  max-width: 52rem;
+.heroMeta {
+  margin: 0.65rem 0 0;
   color: var(--text-muted);
-  font-size: 1rem;
+  font-size: 1.05rem;
+  font-weight: 500;
 }
 
 .flashMessage,
@@ -62,201 +64,258 @@
   background: rgba(255, 245, 247, 0.92);
 }
 
-.grid {
+.workspaceShell {
   display: grid;
-  grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
-  gap: 1rem;
-  align-items: start;
-}
-
-.selectorPanel,
-.workspace {
-  border-radius: 1.5rem;
+  grid-template-columns: 310px minmax(0, 1fr);
+  min-height: 72vh;
+  border-radius: 1.65rem;
   border: 1px solid var(--surface-border);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
-  backdrop-filter: blur(18px);
+  overflow: hidden;
 }
 
 .selectorPanel {
-  padding: 1.4rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  position: sticky;
-  top: 1rem;
+  border-right: 1px solid rgba(17, 44, 69, 0.08);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1.05rem 1.1rem;
+  border-bottom: 1px solid rgba(17, 44, 69, 0.08);
+}
+
+.panelLabel,
+.selectorTitle,
+.workspaceTitle {
+  margin: 0;
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.scopeMeta,
+.sessionMeta,
+.messageTimestamp,
+.modelMeta,
+.documentMeta,
+.citationMeta,
+.citationSection,
+.composerHint {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.selectorSearch {
+  margin: 0.9rem 1rem 0;
+  width: calc(100% - 2rem);
+  padding: 0.8rem 0.95rem;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(17, 44, 69, 0.12);
+  background: rgba(255, 255, 255, 0.9);
+  color: #12263b;
+}
+
+.documentList {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.95rem 0 0;
+}
+
+.documentOption {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: start;
+  padding: 1rem 1rem 1rem 1.05rem;
+  border-top: 1px solid rgba(17, 44, 69, 0.08);
+  background: transparent;
+}
+
+.documentOptionChecked {
+  background: rgba(233, 242, 249, 0.9);
+}
+
+.documentOption input {
+  margin-top: 0.22rem;
+}
+
+.documentKind {
+  min-width: 2.35rem;
+  height: 2.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.8rem;
+  border: 1px solid rgba(17, 44, 69, 0.12);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--accent-strong);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.documentCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.documentName {
+  display: block;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .workspace {
-  padding: 1.4rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  min-height: 70vh;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.72);
 }
 
-.panelHeader,
-.workspaceHeader,
-.messageHeader,
-.citationHeader,
-.composerFooter {
+.workspaceHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem 1.4rem 1rem;
+  border-bottom: 1px solid rgba(17, 44, 69, 0.08);
+}
+
+.sessionMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.messageStream {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  padding: 1.2rem 1.4rem 1rem;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.messageCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.assistantMessage {
+  align-items: flex-start;
+}
+
+.userMessage {
+  align-items: flex-start;
+}
+
+.messageHeader {
+  width: 100%;
   display: flex;
   justify-content: space-between;
   gap: 1rem;
   align-items: flex-start;
 }
 
-.panelTitle {
-  margin: 0.4rem 0 0;
-  font-size: 1.2rem;
-}
-
-.scopeMeta,
-.sessionMeta,
-.composerMeta,
-.messageTimestamp,
-.modelMeta,
-.documentMeta,
-.citationMeta,
-.citationSection {
-  color: var(--text-muted);
-  font-size: 0.85rem;
-}
-
-.scopeDescription {
-  margin: 0;
-  color: var(--text-muted);
-}
-
-.selectorSearch {
+.messageIdentity {
   display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.9rem;
+  align-items: flex-start;
 }
 
-.selectorSearchLabel {
-  color: var(--text-muted);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.selectorSearch input {
-  width: 100%;
-  padding: 0.85rem 0.95rem;
-  border-radius: 1rem;
-  border: 1px solid rgba(17, 44, 69, 0.12);
-  background: rgba(255, 255, 255, 0.88);
-  color: #12263b;
-}
-
-.selectedPills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-
-.scopePill {
-  border: 0;
-  padding: 0.45rem 0.8rem;
+.avatar {
+  min-width: 2.7rem;
+  height: 2.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  background: rgba(30, 109, 168, 0.1);
-  color: var(--accent-strong);
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 800;
 }
 
-.documentList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  max-height: 35rem;
-  overflow: auto;
+.avatarAssistant {
+  background: rgba(226, 241, 236, 0.95);
+  color: #1d6d54;
 }
 
-.documentOption {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.8rem;
-  align-items: start;
-  padding: 0.95rem;
-  border-radius: 1rem;
-  border: 1px solid rgba(17, 44, 69, 0.08);
-  background: rgba(255, 255, 255, 0.68);
-}
-
-.documentOptionChecked {
-  border-color: rgba(30, 109, 168, 0.28);
-  background: rgba(226, 240, 251, 0.75);
-}
-
-.documentOption input {
-  margin-top: 0.25rem;
-}
-
-.documentName {
-  display: block;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.workspaceHeader {
-  padding-bottom: 0.25rem;
-  border-bottom: 1px solid rgba(17, 44, 69, 0.08);
-}
-
-.sessionMeta,
-.composerMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.messageStream {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-height: 20rem;
-}
-
-.messageCard {
-  padding: 1rem;
-  border-radius: 1.25rem;
-  border: 1px solid rgba(17, 44, 69, 0.08);
-}
-
-.assistantMessage {
-  background: rgba(255, 255, 255, 0.82);
-}
-
-.userMessage {
-  background: rgba(228, 241, 249, 0.82);
+.avatarUser {
+  background: rgba(232, 239, 249, 0.95);
+  color: #23517b;
 }
 
 .messageRole {
-  display: inline-block;
-  margin-right: 0.75rem;
+  display: block;
   font-weight: 700;
 }
 
+.messageTimestamp {
+  display: block;
+  margin-top: 0.18rem;
+}
+
+.modelMeta {
+  white-space: nowrap;
+}
+
 .messageContent {
-  margin: 0.85rem 0 0;
-  white-space: pre-wrap;
+  margin: 0 0 0 3.6rem;
+  max-width: min(54rem, 100%);
+  color: #13283e;
+  font-size: 1.02rem;
   line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.citationBlock {
+  margin-left: 3.6rem;
+  width: min(48rem, 100%);
+  border-radius: 1.1rem;
+  border: 1px solid rgba(17, 44, 69, 0.1);
+  background: rgba(255, 255, 255, 0.88);
+  padding: 1rem;
+}
+
+.citationBlockTitle {
+  margin: 0 0 0.8rem;
+  font-size: 1rem;
+  font-weight: 800;
 }
 
 .citationList {
   display: grid;
   gap: 0.75rem;
-  margin-top: 1rem;
 }
 
 .citationCard {
   display: block;
-  padding: 0.95rem 1rem;
-  border-radius: 1rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 0.95rem;
   border: 1px solid rgba(17, 44, 69, 0.08);
   background: rgba(244, 249, 253, 0.92);
   text-decoration: none;
+}
+
+.citationHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  align-items: flex-start;
 }
 
 .citationFile {
@@ -264,40 +323,48 @@
 }
 
 .citationSnippet {
-  margin: 0.7rem 0 0;
+  margin: 0.65rem 0 0;
   color: #203549;
   line-height: 1.55;
 }
 
 .citationSection {
   display: inline-block;
-  margin-top: 0.6rem;
+  margin-top: 0.55rem;
 }
 
 .composer {
-  margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
-  padding-top: 0.75rem;
+  gap: 0.7rem;
+  padding: 0.95rem 1.4rem 1.25rem;
   border-top: 1px solid rgba(17, 44, 69, 0.08);
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .composer textarea {
   width: 100%;
-  min-height: 7rem;
-  padding: 1rem;
+  min-height: 5.6rem;
+  padding: 0.95rem 1rem;
   resize: vertical;
-  border-radius: 1.1rem;
+  border-radius: 1rem;
   border: 1px solid rgba(17, 44, 69, 0.12);
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.96);
   color: #12263b;
+}
+
+.composerFooter {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .primaryAction {
   border: 0;
   border-radius: 999px;
-  padding: 0.95rem 1.3rem;
+  align-self: center;
+  min-width: 12rem;
+  min-height: 3.5rem;
+  padding: 1rem 1.4rem;
   white-space: nowrap;
   background: linear-gradient(180deg, #0f659f, #0a4f81);
   color: #f9fbff;
@@ -308,6 +375,13 @@
 .primaryAction:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.emptyWorkspace {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.4rem;
 }
 
 .stateCard {
@@ -330,7 +404,7 @@
 }
 
 .stateCardCompact {
-  min-height: 8rem;
+  min-height: 7rem;
 }
 
 .stateError {
@@ -362,12 +436,17 @@
 }
 
 @media (max-width: 1180px) {
-  .grid {
+  .workspaceShell {
     grid-template-columns: 1fr;
   }
 
   .selectorPanel {
-    position: static;
+    border-right: 0;
+    border-bottom: 1px solid rgba(17, 44, 69, 0.08);
+  }
+
+  .documentList {
+    max-height: 18rem;
   }
 }
 
@@ -380,17 +459,38 @@
     flex-direction: column;
     align-items: stretch;
     padding: 1.35rem;
+    min-height: auto;
+  }
+
+  .workspaceHeader,
+  .messageHeader,
+  .citationHeader {
+    flex-direction: column;
+  }
+
+  .messageContent,
+  .citationBlock {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .composer {
+    padding-left: 1rem;
+    padding-right: 1rem;
   }
 
   .primaryAction {
     align-self: flex-start;
   }
 
+  .messageStream,
   .workspaceHeader,
-  .composerFooter,
-  .panelHeader,
-  .messageHeader,
-  .citationHeader {
-    flex-direction: column;
+  .emptyWorkspace {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .documentOption {
+    grid-template-columns: auto auto minmax(0, 1fr);
   }
 }

@@ -2,6 +2,7 @@ import { request } from "./http";
 
 export type DocumentStatus = 1 | 2 | 3 | 4 | 5;
 export type IndexingJobStatus = 1 | 2 | 3 | 4;
+export type IndexingStage = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type DocumentListItem = {
   documentId: string;
@@ -14,7 +15,10 @@ export type DocumentListItem = {
   lastIndexedAtUtc: string | null;
   indexingJobId: string | null;
   indexingJobStatus: IndexingJobStatus | null;
+  indexingStage: IndexingStage | null;
   indexingAttemptCount: number | null;
+  indexingProcessedChunkCount: number | null;
+  indexingTotalChunkCount: number | null;
   indexingCompletedAtUtc: string | null;
 };
 
@@ -38,7 +42,13 @@ export type DocumentDetails = {
   indexedChunkCount: number;
   indexingJobId: string | null;
   indexingJobStatus: IndexingJobStatus | null;
+  indexingStage: IndexingStage | null;
   indexingAttemptCount: number | null;
+  indexingProcessedChunkCount: number | null;
+  indexingTotalChunkCount: number | null;
+  averageChunkLengthChars: number | null;
+  averageChunkTokenCount: number | null;
+  maxChunkLengthChars: number | null;
   indexingCompletedAtUtc: string | null;
   indexingErrorMessage: string | null;
 };

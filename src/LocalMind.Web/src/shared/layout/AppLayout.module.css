@@ -47,7 +47,6 @@
 
 .navLink {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 0.75rem;
   padding: 0.95rem 1rem;
@@ -57,6 +56,31 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid transparent;
   transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+
+.navIcon,
+.sidebarCardIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.navIcon {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: rgba(245, 247, 251, 0.92);
+}
+
+.navIcon svg,
+.sidebarCardIcon svg {
+  width: 100%;
+  height: 100%;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
 }
 
 .navLink:hover {
@@ -70,19 +94,24 @@
   border-color: rgba(255, 255, 255, 0.2);
 }
 
-.navMeta {
-  font-size: 0.74rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: rgba(245, 247, 251, 0.7);
-}
-
 .languageCard,
 .sidebarFooter {
   padding: 1rem;
   border-radius: 1rem;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sidebarCardHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sidebarCardIcon {
+  width: 1rem;
+  height: 1rem;
+  color: rgba(245, 247, 251, 0.72);
 }
 
 .languageSwitch {
