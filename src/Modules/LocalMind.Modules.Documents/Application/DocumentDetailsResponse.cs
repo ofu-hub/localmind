@@ -1,0 +1,20 @@
+using LocalMind.Modules.Documents.Domain;
+using LocalMind.Modules.Indexing.Domain;
+
+namespace LocalMind.Modules.Documents.Application;
+
+public sealed record DocumentDetailsResponse(
+    Guid DocumentId,
+    string FileName,
+    string ContentType,
+    long SizeBytes,
+    DocumentStatus Status,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset UpdatedAtUtc,
+    DateTimeOffset? LastIndexedAtUtc,
+    string? FailureReason,
+    Guid? IndexingJobId,
+    IndexingJobStatus? IndexingJobStatus,
+    int? IndexingAttemptCount,
+    DateTimeOffset? IndexingCompletedAtUtc,
+    string? IndexingErrorMessage);

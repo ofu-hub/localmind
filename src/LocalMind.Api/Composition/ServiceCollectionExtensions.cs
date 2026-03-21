@@ -1,18 +1,17 @@
+using LocalMind.Modules.Documents;
+
 namespace LocalMind.Api.Composition;
 
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddLocalMindModules(this IServiceCollection services)
     {
+        services.AddDocumentsModule();
         return services;
     }
 
     public static IServiceCollection AddLocalMindInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
-        _ = configuration;
-
-        services.AddOptions();
-
-        return services;
+        return LocalMind.Infrastructure.DependencyInjection.AddLocalMindInfrastructure(services, configuration);
     }
 }
