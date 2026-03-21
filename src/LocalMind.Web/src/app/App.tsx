@@ -1,5 +1,6 @@
 ﻿import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "../shared/layout/AppLayout";
+import { ChatPage } from "../features/chat/ChatPage";
 import { DocumentsPage } from "../features/documents/DocumentsPage";
 import { PlaceholderPage } from "../shared/layout/PlaceholderPage";
 
@@ -10,15 +11,8 @@ export function App() {
         <Route index element={<Navigate to="/documents" replace />} />
         <Route path="/documents" element={<DocumentsPage />} />
         <Route path="/documents/:documentId" element={<DocumentsPage />} />
-        <Route
-          path="/chat"
-          element={
-            <PlaceholderPage
-              title="Chat Comes Next"
-              description="The first frontend slice is focused on document operations and detail inspection."
-            />
-          }
-        />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/chat/:sessionId" element={<ChatPage />} />
         <Route
           path="/search"
           element={

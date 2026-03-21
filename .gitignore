@@ -38,6 +38,7 @@ ScaffoldingReadMe.txt
 CodeCoverage/
 node_modules/
 dist/
+*.tsbuildinfo
 *.binlog
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
