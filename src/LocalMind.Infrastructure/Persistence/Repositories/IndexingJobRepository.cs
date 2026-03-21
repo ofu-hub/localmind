@@ -11,11 +11,12 @@ public sealed class IndexingJobRepository(LocalMindDbContext dbContext) : IIndex
         return dbContext.IndexingJobs.AddAsync(indexingJob, cancellationToken).AsTask();
     }
 
-    public Task<IndexingJob?> GetLatestForDocumentAsync(Guid documentId, CancellationToken cancellationToken)
+    public async Task<IndexingJob?> GetLatestForDocumentAsync(Guid documentId, CancellationToken cancellationToken)
     {
-        return dbContext.IndexingJobs
-            .Where(indexingJob => indexingJob.DocumentId == documentId)
+        return (await dbContext.IndexingJobs
+                .Where(indexingJob => indexingJob.DocumentId == documentId)
+                .ToListAsync(cancellationToken))
             .OrderByDescending(indexingJob => indexingJob.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
+            .FirstOrDefault();
     }
 }
