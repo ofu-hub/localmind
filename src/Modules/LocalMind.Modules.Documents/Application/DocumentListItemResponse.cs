@@ -14,5 +14,8 @@ public sealed record DocumentListItemResponse(
     DateTimeOffset? LastIndexedAtUtc,
     Guid? IndexingJobId,
     IndexingJobStatus? IndexingJobStatus,
+    IndexingJobStage? IndexingStage,
     int? IndexingAttemptCount,
+    int? IndexingProcessedChunkCount,
+    int? IndexingTotalChunkCount,
     DateTimeOffset? IndexingCompletedAtUtc);

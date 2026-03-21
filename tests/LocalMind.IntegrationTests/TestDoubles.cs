@@ -9,11 +9,11 @@ internal sealed class FakeEmbeddingModel : IEmbeddingModel
 {
     public Task<IReadOnlyList<float[]>> GenerateAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken)
     {
-        var vectors = inputs.Select(CreateVector).ToArray();
+        var vectors = inputs.Select(CreateEmbeddingVector).ToArray();
         return Task.FromResult<IReadOnlyList<float[]>>(vectors);
     }
 
-    private static float[] CreateVector(string input)
+    internal static float[] CreateEmbeddingVector(string input)
     {
         var vector = new float[27];
         foreach (var character in input.ToLowerInvariant())
@@ -26,6 +26,20 @@ internal sealed class FakeEmbeddingModel : IEmbeddingModel
 
         vector[26] = input.Length;
         return vector;
+    }
+}
+
+internal sealed class RecordingEmbeddingModel : IEmbeddingModel
+{
+    public List<int> BatchSizes { get; } = [];
+    public List<int> BatchCharacterCounts { get; } = [];
+
+    public Task<IReadOnlyList<float[]>> GenerateAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken)
+    {
+        BatchSizes.Add(inputs.Count);
+        BatchCharacterCounts.Add(inputs.Sum(static input => input.Length));
+        var vectors = inputs.Select(FakeEmbeddingModel.CreateEmbeddingVector).ToArray();
+        return Task.FromResult<IReadOnlyList<float[]>>(vectors);
     }
 }
 

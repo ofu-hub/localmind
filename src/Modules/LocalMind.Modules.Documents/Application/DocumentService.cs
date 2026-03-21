@@ -126,7 +126,13 @@ public sealed class DocumentService : IDocumentService
             indexedChunkCount,
             indexingJob?.Id,
             indexingJob?.Status,
+            indexingJob?.CurrentStage,
             indexingJob?.AttemptCount,
+            indexingJob?.ProcessedChunkCount,
+            indexingJob?.TotalChunkCount,
+            indexingJob?.AverageChunkLengthChars,
+            indexingJob?.AverageChunkTokenCount,
+            indexingJob?.MaxChunkLengthChars,
             indexingJob?.CompletedAtUtc,
             indexingJob?.ErrorMessage);
     }
@@ -167,7 +173,10 @@ public sealed class DocumentService : IDocumentService
                     document.LastIndexedAtUtc,
                     indexingJob?.Id,
                     indexingJob?.Status,
+                    indexingJob?.CurrentStage,
                     indexingJob?.AttemptCount,
+                    indexingJob?.ProcessedChunkCount,
+                    indexingJob?.TotalChunkCount,
                     indexingJob?.CompletedAtUtc);
             })
             .ToArray();
