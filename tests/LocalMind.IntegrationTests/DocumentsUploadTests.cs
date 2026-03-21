@@ -55,7 +55,7 @@ public sealed class DocumentsUploadTests : IAsyncDisposable
         };
 
         var actionResult = await controller.UploadAsync(new UploadDocumentRequest { File = formFile }, CancellationToken.None);
-        var createdResult = Assert.IsType<CreatedAtActionResult>(actionResult.Result);
+        var createdResult = Assert.IsType<CreatedAtRouteResult>(actionResult.Result);
         var payload = Assert.IsType<LocalMind.Modules.Documents.Application.DocumentUploadResponse>(createdResult.Value);
 
         var persistedDocument = await dbContext.Documents.SingleAsync(document => document.Id == payload.DocumentId);
