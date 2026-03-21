@@ -36,6 +36,8 @@ ScaffoldingReadMe.txt
 ~$*
 *~
 CodeCoverage/
+node_modules/
+dist/
 *.binlog
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*

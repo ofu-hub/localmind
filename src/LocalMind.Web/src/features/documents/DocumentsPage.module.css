@@ -1,0 +1,488 @@
+.page {
+  padding: var(--page-padding);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2rem;
+  border-radius: 1.75rem;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.62)),
+    radial-gradient(circle at top right, rgba(59, 149, 219, 0.16), transparent 38%);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow-md);
+}
+
+.eyebrow,
+.cardLabel {
+  margin: 0;
+  color: var(--accent-strong);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.title {
+  margin: 0.8rem 0 0;
+  max-width: 18ch;
+  font-size: clamp(2rem, 3vw, 3rem);
+  line-height: 1.02;
+}
+
+.description {
+  margin: 1rem 0 0;
+  max-width: 52rem;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.uploadButton {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 11rem;
+  padding: 1rem 1.3rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #0f659f, #0a4f81);
+  color: #f9fbff;
+  font-weight: 700;
+  box-shadow: 0 18px 34px rgba(10, 79, 129, 0.22);
+}
+
+.uploadInput {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 1rem;
+}
+
+.searchField,
+.filterField {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow-md);
+}
+
+.searchField input,
+.filterField select {
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: #12263b;
+}
+
+.fieldLabel {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.flashMessage,
+.errorBanner {
+  padding: 1rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(23, 108, 158, 0.14);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: var(--shadow-md);
+}
+
+.errorBanner {
+  color: #7f2436;
+  border-color: rgba(173, 61, 79, 0.18);
+  background: rgba(255, 245, 247, 0.92);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 1rem;
+  align-items: start;
+}
+
+.listCard,
+.detailsPanel {
+  border-radius: 1.5rem;
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(18px);
+}
+
+.listCard {
+  overflow: hidden;
+}
+
+.detailsPanel {
+  position: sticky;
+  top: 1rem;
+  padding: 1.4rem;
+  min-height: 22rem;
+}
+
+.cardHeader,
+.detailsHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  padding: 1.35rem 1.4rem 1rem;
+}
+
+.detailsHeader {
+  padding: 0 0 1rem;
+}
+
+.cardTitle {
+  margin: 0.4rem 0 0;
+  font-size: 1.2rem;
+}
+
+.resultMeta {
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(30, 109, 168, 0.08);
+  color: var(--accent-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 1rem 1.4rem;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid rgba(17, 44, 69, 0.07);
+}
+
+.table th {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.selectedRow {
+  background: rgba(36, 113, 173, 0.06);
+}
+
+.actionsColumn {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.documentButton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.documentName {
+  font-weight: 700;
+}
+
+.documentMeta,
+.mutedText,
+.indexingMeta {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.indexingCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: flex-start;
+}
+
+.rowActions,
+.panelActions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.panelActions {
+  margin-top: 1.25rem;
+}
+
+.primaryAction,
+.secondaryAction,
+.dangerAction,
+.pagination button,
+.closeButton {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.68rem 1rem;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.primaryAction,
+.pagination button:not(:disabled),
+.secondaryAction {
+  background: rgba(25, 102, 156, 0.1);
+  color: var(--accent-strong);
+}
+
+.primaryAction {
+  background: linear-gradient(180deg, #0f659f, #0a4f81);
+  color: #f9fbff;
+}
+
+.dangerAction {
+  background: rgba(173, 61, 79, 0.1);
+  color: var(--danger);
+}
+
+.closeButton {
+  width: 2.3rem;
+  height: 2.3rem;
+  padding: 0;
+  background: rgba(17, 44, 69, 0.06);
+  color: #17324f;
+  font-size: 1.25rem;
+}
+
+.primaryAction:hover,
+.secondaryAction:hover,
+.dangerAction:hover,
+.pagination button:hover,
+.closeButton:hover,
+.documentButton:hover {
+  transform: translateY(-1px);
+}
+
+.primaryAction:disabled,
+.secondaryAction:disabled,
+.dangerAction:disabled,
+.pagination button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.4rem 1.35rem;
+  border-top: 1px solid rgba(17, 44, 69, 0.07);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.9rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.badgeNeutral {
+  background: rgba(85, 99, 114, 0.1);
+  color: #48576a;
+}
+
+.badgeSuccess {
+  background: rgba(34, 125, 92, 0.12);
+  color: var(--success);
+}
+
+.badgeWarning {
+  background: rgba(183, 127, 40, 0.14);
+  color: var(--warning);
+}
+
+.badgeDanger {
+  background: rgba(173, 61, 79, 0.12);
+  color: var(--danger);
+}
+
+.badgeInfo {
+  background: rgba(25, 102, 156, 0.12);
+  color: var(--accent-strong);
+}
+
+.detailsStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.heroTile,
+.section,
+.detailCard,
+.stateCard {
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(17, 44, 69, 0.06);
+}
+
+.heroTile,
+.section,
+.stateCard {
+  padding: 1rem;
+}
+
+.heroMeta {
+  margin: 0.7rem 0 0;
+  color: var(--text-muted);
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.sectionHeader h4,
+.stateCard h4 {
+  margin: 0;
+}
+
+.detailGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 0;
+}
+
+.detailCard {
+  padding: 0.9rem;
+}
+
+.detailCard dt {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.detailCard dd {
+  margin: 0.45rem 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.stateCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.stateCard p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.stateCardCompact {
+  min-height: 10rem;
+}
+
+.stateError {
+  background: rgba(255, 245, 247, 0.92);
+  border-color: rgba(173, 61, 79, 0.18);
+}
+
+.loadingBar,
+.loadingBarShort {
+  height: 0.9rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(212, 223, 232, 0.6), rgba(237, 244, 248, 0.95), rgba(212, 223, 232, 0.6));
+  background-size: 240% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+.loadingBarShort {
+  width: 56%;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 1180px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .detailsPanel {
+    position: static;
+  }
+}
+
+@media (max-width: 780px) {
+  .page {
+    padding: 1rem;
+  }
+
+  .hero {
+    flex-direction: column;
+    padding: 1.35rem;
+  }
+
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .table th:nth-child(4),
+  .table td:nth-child(4) {
+    display: none;
+  }
+
+  .detailGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .cardHeader,
+  .table th,
+  .table td {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}

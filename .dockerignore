@@ -1,5 +1,8 @@
-﻿**/bin/
+**/bin/
 **/obj/
+**/node_modules/
+**/dist/
+**/*.tsbuildinfo
 .git/
 .gitignore
 .dotnet/
