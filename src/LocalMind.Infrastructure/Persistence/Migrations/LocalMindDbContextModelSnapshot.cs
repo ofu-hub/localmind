@@ -202,11 +202,22 @@ namespace LocalMind.Infrastructure.Persistence.Migrations
                     b.Property<int>("AttemptCount")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("AverageChunkLengthChars")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("AverageChunkTokenCount")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("CompletedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CurrentStage")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<Guid>("DocumentId")
                         .HasColumnType("uuid");
@@ -219,6 +230,12 @@ namespace LocalMind.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
+                    b.Property<int?>("MaxChunkLengthChars")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ProcessedChunkCount")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("StartedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -227,7 +244,12 @@ namespace LocalMind.Infrastructure.Persistence.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<int?>("TotalChunkCount")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CurrentStage");
 
                     b.HasIndex("Status");
 

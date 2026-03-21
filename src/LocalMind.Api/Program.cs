@@ -1,7 +1,21 @@
-using LocalMind.Api.Composition;
+﻿using LocalMind.Api.Composition;
 using LocalMind.Api.Middleware;
+using Microsoft.AspNetCore.Http.Features;
 
 var builder = WebApplication.CreateBuilder(args);
+
+const long maxUploadBytes = 25L * 1024L * 1024L;
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = maxUploadBytes;
+});
+
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = maxUploadBytes;
+    options.MultipartHeadersLengthLimit = 32 * 1024;
+});
 
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();

@@ -20,9 +20,11 @@ public sealed class OllamaEmbeddingModel : IEmbeddingModel, IDisposable
     public OllamaEmbeddingModel(IOptions<OllamaOptions> options, IAiSettingsResolver settingsResolver)
     {
         _settingsResolver = settingsResolver;
+        var timeoutSeconds = Math.Max(options.Value.EmbeddingRequestTimeoutSeconds, 30);
         _httpClient = new HttpClient
         {
-            BaseAddress = new Uri(NormalizeBaseUrl(options.Value.BaseUrl), UriKind.Absolute)
+            BaseAddress = new Uri(NormalizeBaseUrl(options.Value.BaseUrl), UriKind.Absolute),
+            Timeout = TimeSpan.FromSeconds(timeoutSeconds)
         };
     }
 

@@ -16,16 +16,25 @@ public sealed class IndexingJobQueryService(
         }
 
         logger.LogInformation(
-            "Fetched indexing job {IndexingJobId} with status {Status} for document {DocumentId}.",
+            "Fetched indexing job {IndexingJobId} with status {Status}, stage {Stage}, and progress {ProcessedChunkCount}/{TotalChunkCount} for document {DocumentId}.",
             indexingJob.Id,
             indexingJob.Status,
+            indexingJob.CurrentStage,
+            indexingJob.ProcessedChunkCount,
+            indexingJob.TotalChunkCount,
             indexingJob.DocumentId);
 
         return new IndexingJobDetailsResponse(
             indexingJob.Id,
             indexingJob.DocumentId,
             indexingJob.Status,
+            indexingJob.CurrentStage,
             indexingJob.AttemptCount,
+            indexingJob.ProcessedChunkCount,
+            indexingJob.TotalChunkCount,
+            indexingJob.AverageChunkLengthChars,
+            indexingJob.AverageChunkTokenCount,
+            indexingJob.MaxChunkLengthChars,
             indexingJob.CreatedAtUtc,
             indexingJob.StartedAtUtc,
             indexingJob.CompletedAtUtc,

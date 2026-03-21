@@ -89,13 +89,22 @@ public sealed class DocumentsUploadTests : IAsyncDisposable
         Assert.Equal("notes.md", persistedDocument.OriginalFileName);
         Assert.Equal(DocumentStatus.Available, persistedDocument.Status);
         Assert.Equal(IndexingJobStatus.Completed, persistedJob.Status);
+        Assert.Equal(IndexingJobStage.Completed, persistedJob.CurrentStage);
+        Assert.NotNull(persistedJob.TotalChunkCount);
+        Assert.Equal(persistedJob.TotalChunkCount, persistedJob.ProcessedChunkCount);
         Assert.NotEmpty(persistedChunks);
         Assert.All(persistedChunks, chunk => Assert.Equal(uploadPayload.DocumentId, chunk.DocumentId));
         Assert.All(persistedChunks, chunk => Assert.False(string.IsNullOrWhiteSpace(chunk.VectorId)));
         Assert.True(File.Exists(absoluteStoragePath));
         Assert.Equal(DocumentStatus.Available, details.Status);
         Assert.Equal(IndexingJobStatus.Completed, details.IndexingJobStatus);
+        Assert.Equal(IndexingJobStage.Completed, details.IndexingStage);
         Assert.Equal(persistedChunks.Count, details.IndexedChunkCount);
+        Assert.Equal(persistedChunks.Count, details.IndexingProcessedChunkCount);
+        Assert.Equal(persistedChunks.Count, details.IndexingTotalChunkCount);
+        Assert.True(details.AverageChunkLengthChars > 0);
+        Assert.True(details.AverageChunkTokenCount > 0);
+        Assert.True(details.MaxChunkLengthChars > 0);
         Assert.True(details.IndexingAttemptCount >= 1);
         Assert.NotEmpty(searchResponse.Results);
         Assert.Equal(uploadPayload.DocumentId, searchResponse.Results[0].DocumentId);
@@ -118,6 +127,8 @@ public sealed class DocumentsUploadTests : IAsyncDisposable
             options.ChunkSizeCharacters = 32;
             options.ChunkOverlapCharacters = 8;
             options.TextPreviewLength = 24;
+            options.EmbeddingBatchMaxInputs = 8;
+            options.EmbeddingBatchMaxCharacters = 256;
         });
         services.AddDbContext<LocalMindDbContext>(options => options.UseSqlite(_connection));
         services.AddScoped<IDocumentRepository, DocumentRepository>();
@@ -150,5 +161,3 @@ public sealed class DocumentsUploadTests : IAsyncDisposable
         }
     }
 }
-
-

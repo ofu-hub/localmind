@@ -16,6 +16,12 @@ public sealed record DocumentDetailsResponse(
     int IndexedChunkCount,
     Guid? IndexingJobId,
     IndexingJobStatus? IndexingJobStatus,
+    IndexingJobStage? IndexingStage,
     int? IndexingAttemptCount,
+    int? IndexingProcessedChunkCount,
+    int? IndexingTotalChunkCount,
+    int? AverageChunkLengthChars,
+    int? AverageChunkTokenCount,
+    int? MaxChunkLengthChars,
     DateTimeOffset? IndexingCompletedAtUtc,
     string? IndexingErrorMessage);
