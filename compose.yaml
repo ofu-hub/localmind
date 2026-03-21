@@ -1,6 +1,16 @@
 name: localmind
 
 services:
+  web:
+    container_name: web-localmind-dev
+    build:
+      context: .
+      dockerfile: src/LocalMind.Web/Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "3000:80"
+
   api:
     container_name: api-localmind-dev
     build:

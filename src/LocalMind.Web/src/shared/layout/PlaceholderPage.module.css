@@ -1,0 +1,38 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 2rem;
+}
+
+.card {
+  max-width: 32rem;
+  padding: 2rem;
+  border-radius: 1.5rem;
+  border: 1px solid rgba(17, 44, 69, 0.1);
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 24px 60px rgba(21, 55, 89, 0.12);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(42, 121, 186, 0.12);
+  color: #17598b;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.title {
+  margin: 1rem 0 0;
+  font-size: 2rem;
+}
+
+.description {
+  margin: 0.85rem 0 0;
+  color: #546276;
+  line-height: 1.6;
+}
