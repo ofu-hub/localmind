@@ -1,0 +1,9 @@
+using LocalMind.Modules.Documents.Domain;
+
+namespace LocalMind.Modules.Documents.Abstractions;
+
+public interface IDocumentRepository
+{
+    Task AddAsync(Document document, CancellationToken cancellationToken);
+    Task<Document?> GetByIdAsync(Guid documentId, CancellationToken cancellationToken);
+}
