@@ -1,6 +1,7 @@
 using LocalMind.Infrastructure.Indexing;
 using LocalMind.Infrastructure.Ollama;
 using LocalMind.Modules.AIProviders.Abstractions;
+using LocalMind.Modules.Chat.Abstractions;
 using LocalMind.Modules.Documents.Abstractions;
 using LocalMind.Modules.Indexing.Abstractions;
 using LocalMind.Infrastructure.Options;
@@ -39,9 +40,13 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(OllamaOptions.SectionName))
             .Validate(options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out _), "Ollama base URL must be configured as an absolute URI.")
             .Validate(options => !string.IsNullOrWhiteSpace(options.EmbeddingModel), "Ollama embedding model must be configured.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.ChatModel), "Ollama chat model must be configured.")
             .ValidateOnStart();
 
         services.AddDbContext<LocalMindDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<IChatSessionRepository, ChatSessionRepository>();
+        services.AddScoped<IMessageRepository, MessageRepository>();
+        services.AddScoped<IChatUnitOfWork, ChatUnitOfWork>();
         services.AddScoped<IDocumentRepository, DocumentRepository>();
         services.AddScoped<IDocumentChunkRepository, DocumentChunkRepository>();
         services.AddScoped<IIndexingJobRepository, IndexingJobRepository>();
@@ -50,6 +55,7 @@ public static class DependencyInjection
         services.AddScoped<IDocumentContentExtractor, DocumentContentExtractor>();
         services.AddScoped<ITextChunker, TextChunker>();
         services.AddSingleton<IEmbeddingModel, OllamaEmbeddingModel>();
+        services.AddSingleton<IChatModel, OllamaChatModel>();
         services.AddSingleton<IVectorStore, QdrantVectorStore>();
         services.AddScoped<DocumentIndexingProcessor>();
         services.AddHostedService<DocumentIndexingWorker>();
