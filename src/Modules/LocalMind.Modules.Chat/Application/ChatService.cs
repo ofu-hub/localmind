@@ -111,11 +111,12 @@ public sealed class ChatService(
         SearchResponse retrieval,
         string question)
     {
+        var responseLanguage = DetectResponseLanguage(question);
         var promptMessages = new List<ChatPromptMessage>
         {
             new(
                 "system",
-                "You are LocalMind, a privacy-first assistant. Answer only from the supplied document context and conversation history. If the answer is not grounded in the context, explicitly say you do not know based on the indexed documents.")
+                BuildSystemPrompt(responseLanguage))
         };
 
         foreach (var existingMessage in existingMessages.TakeLast(8))
@@ -126,41 +127,132 @@ public sealed class ChatService(
         }
 
         var contextBuilder = new System.Text.StringBuilder();
-        contextBuilder.AppendLine("Use the following retrieved context when answering.");
+        contextBuilder.AppendLine(GetLocalizedText(
+            responseLanguage,
+            "Используй только следующий извлеченный контекст при ответе.",
+            "Use only the following retrieved context when answering."));
         contextBuilder.AppendLine();
 
         if (retrieval.Results.Count == 0)
         {
-            contextBuilder.AppendLine("No indexed context was retrieved for this question.");
+            contextBuilder.AppendLine(GetLocalizedText(
+                responseLanguage,
+                "Для этого вопроса не найдено релевантного индексированного контекста.",
+                "No indexed context was retrieved for this question."));
         }
         else
         {
             for (var index = 0; index < retrieval.Results.Count; index++)
             {
                 var result = retrieval.Results[index];
-                contextBuilder.AppendLine($"[Context {index + 1}]");
-                contextBuilder.AppendLine($"File: {result.FileName}");
-                contextBuilder.AppendLine($"Chunk: {result.ChunkIndex}");
+                contextBuilder.AppendLine(GetLocalizedText(
+                    responseLanguage,
+                    $"[Контекст {index + 1}]",
+                    $"[Context {index + 1}]"));
+                contextBuilder.AppendLine(GetLocalizedText(
+                    responseLanguage,
+                    $"Файл: {result.FileName}",
+                    $"File: {result.FileName}"));
+                contextBuilder.AppendLine(GetLocalizedText(
+                    responseLanguage,
+                    $"Чанк: {result.ChunkIndex}",
+                    $"Chunk: {result.ChunkIndex}"));
                 if (result.PageNumber.HasValue)
                 {
-                    contextBuilder.AppendLine($"Page: {result.PageNumber.Value}");
+                    contextBuilder.AppendLine(GetLocalizedText(
+                        responseLanguage,
+                        $"Страница: {result.PageNumber.Value}",
+                        $"Page: {result.PageNumber.Value}"));
                 }
 
                 if (!string.IsNullOrWhiteSpace(result.SectionTitle))
                 {
-                    contextBuilder.AppendLine($"Section: {result.SectionTitle}");
+                    contextBuilder.AppendLine(GetLocalizedText(
+                        responseLanguage,
+                        $"Раздел: {result.SectionTitle}",
+                        $"Section: {result.SectionTitle}"));
                 }
 
-                contextBuilder.AppendLine("Content:");
+                contextBuilder.AppendLine(GetLocalizedText(
+                    responseLanguage,
+                    "Содержимое:",
+                    "Content:"));
                 contextBuilder.AppendLine(result.Content);
                 contextBuilder.AppendLine();
             }
         }
 
-        contextBuilder.AppendLine("User question:");
+        contextBuilder.AppendLine(GetLocalizedText(
+            responseLanguage,
+            "Вопрос пользователя:",
+            "User question:"));
         contextBuilder.AppendLine(question);
+        contextBuilder.AppendLine();
+        contextBuilder.AppendLine(GetLocalizedText(
+            responseLanguage,
+            "Важно:",
+            "Important:"));
+        contextBuilder.AppendLine(GetLocalizedText(
+            responseLanguage,
+            "Ответь на том же языке, что и вопрос пользователя. Не переходи на другой язык без явной просьбы.",
+            "Reply in the same language as the user's question. Do not switch to another language unless the user explicitly asks you to."));
         promptMessages.Add(new ChatPromptMessage("user", contextBuilder.ToString().Trim()));
         return promptMessages;
+    }
+
+    private static string BuildSystemPrompt(ResponseLanguage responseLanguage)
+    {
+        return responseLanguage switch
+        {
+            ResponseLanguage.Russian =>
+                "Ты LocalMind, privacy-first ассистент. Отвечай только на основе предоставленного контекста документов и истории диалога. Отвечай строго на русском языке. Не переходи на английский или другой язык, если пользователь явно не попросил об этом. Английские слова допустимы только для точных имен файлов, идентификаторов, API, названий моделей и коротких дословных цитат из контекста. Если ответ нельзя обосновать контекстом, прямо скажи, что не знаешь на основе проиндексированных документов.",
+            ResponseLanguage.English =>
+                "You are LocalMind, a privacy-first assistant. Answer only from the supplied document context and conversation history. Answer strictly in English. Do not switch to another language unless the user explicitly asks you to. Non-English text is allowed only for exact file names, identifiers, API names, model names, and short verbatim quotes from the context. If the answer is not grounded in the context, explicitly say you do not know based on the indexed documents.",
+            _ =>
+                "You are LocalMind, a privacy-first assistant. Answer only from the supplied document context and conversation history. Answer in the same language as the user's latest question. Do not switch to another language unless the user explicitly asks you to. If the answer is not grounded in the context, explicitly say you do not know based on the indexed documents."
+        };
+    }
+
+    private static string GetLocalizedText(ResponseLanguage responseLanguage, string russianText, string englishText)
+    {
+        return responseLanguage == ResponseLanguage.Russian ? russianText : englishText;
+    }
+
+    private static ResponseLanguage DetectResponseLanguage(string question)
+    {
+        var cyrillicCount = 0;
+        var latinCount = 0;
+
+        foreach (var character in question)
+        {
+            if (character is >= '\u0400' and <= '\u04FF')
+            {
+                cyrillicCount++;
+            }
+            else if (character is >= 'A' and <= 'Z' or >= 'a' and <= 'z')
+            {
+                latinCount++;
+            }
+        }
+
+        if (cyrillicCount > 0 && cyrillicCount >= latinCount)
+        {
+            return ResponseLanguage.Russian;
+        }
+
+        if (latinCount > 0)
+        {
+            return ResponseLanguage.English;
+        }
+
+        return ResponseLanguage.Unknown;
+    }
+
+    private enum ResponseLanguage
+    {
+        Unknown = 0,
+        Russian = 1,
+        English = 2
     }
 
     private static ChatMessageResponse MapMessage(Message message)
