@@ -1,3 +1,4 @@
+using LocalMind.Infrastructure.Indexing;
 using LocalMind.Modules.Documents.Abstractions;
 using LocalMind.Modules.Indexing.Abstractions;
 using LocalMind.Infrastructure.Options;
@@ -28,9 +29,13 @@ public static class DependencyInjection
 
         services.AddDbContext<LocalMindDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IDocumentRepository, DocumentRepository>();
+        services.AddScoped<IDocumentChunkRepository, DocumentChunkRepository>();
         services.AddScoped<IIndexingJobRepository, IndexingJobRepository>();
         services.AddScoped<IDocumentsUnitOfWork, DocumentsUnitOfWork>();
         services.AddScoped<IFileStorage, LocalFileStorage>();
+        services.AddScoped<IDocumentContentExtractor, DocumentContentExtractor>();
+        services.AddScoped<ITextChunker, TextChunker>();
+        services.AddScoped<DocumentIndexingProcessor>();
         services.AddHostedService<DocumentIndexingWorker>();
         services.AddHealthChecks().AddDbContextCheck<LocalMindDbContext>("postgres");
 

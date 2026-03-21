@@ -33,6 +33,15 @@ public sealed class LocalFileStorage(IOptions<StorageOptions> options) : IFileSt
         return new StoredFileResult(relativePath, checksum);
     }
 
+    public Task<Stream> OpenReadAsync(string relativePath, CancellationToken cancellationToken)
+    {
+        _ = cancellationToken;
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(relativePath);
+        Stream stream = File.OpenRead(GetAbsolutePath(relativePath));
+        return Task.FromResult(stream);
+    }
+
     public Task DeleteAsync(string relativePath, CancellationToken cancellationToken)
     {
         _ = cancellationToken;

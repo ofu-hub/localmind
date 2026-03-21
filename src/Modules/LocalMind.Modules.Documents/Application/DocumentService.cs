@@ -15,6 +15,7 @@ public sealed class DocumentService : IDocumentService
     };
 
     private readonly IDocumentRepository _documentRepository;
+    private readonly IDocumentChunkRepository _documentChunkRepository;
     private readonly IIndexingJobRepository _indexingJobRepository;
     private readonly IDocumentsUnitOfWork _unitOfWork;
     private readonly IFileStorage _fileStorage;
@@ -22,12 +23,14 @@ public sealed class DocumentService : IDocumentService
 
     public DocumentService(
         IDocumentRepository documentRepository,
+        IDocumentChunkRepository documentChunkRepository,
         IIndexingJobRepository indexingJobRepository,
         IDocumentsUnitOfWork unitOfWork,
         IFileStorage fileStorage,
         TimeProvider timeProvider)
     {
         _documentRepository = documentRepository;
+        _documentChunkRepository = documentChunkRepository;
         _indexingJobRepository = indexingJobRepository;
         _unitOfWork = unitOfWork;
         _fileStorage = fileStorage;
@@ -75,14 +78,7 @@ public sealed class DocumentService : IDocumentService
             throw;
         }
 
-        return new DocumentUploadResponse(
-            documentId,
-            command.FileName,
-            command.ContentType,
-            DocumentStatus.Uploaded,
-            now,
-            jobId,
-            IndexingJobStatus.Pending);
+        return new DocumentUploadResponse(documentId, command.FileName, command.ContentType, DocumentStatus.Uploaded, now, jobId, IndexingJobStatus.Pending);
     }
 
     public async Task<DocumentDetailsResponse?> GetByIdAsync(Guid documentId, CancellationToken cancellationToken)
@@ -94,6 +90,7 @@ public sealed class DocumentService : IDocumentService
         }
 
         var indexingJob = await _indexingJobRepository.GetLatestForDocumentAsync(documentId, cancellationToken);
+        var indexedChunkCount = await _documentChunkRepository.CountByDocumentIdAsync(documentId, cancellationToken);
 
         return new DocumentDetailsResponse(
             document.Id,
@@ -105,6 +102,7 @@ public sealed class DocumentService : IDocumentService
             document.UpdatedAtUtc,
             document.LastIndexedAtUtc,
             document.FailureReason,
+            indexedChunkCount,
             indexingJob?.Id,
             indexingJob?.Status,
             indexingJob?.AttemptCount,

@@ -13,6 +13,7 @@ public sealed record DocumentDetailsResponse(
     DateTimeOffset UpdatedAtUtc,
     DateTimeOffset? LastIndexedAtUtc,
     string? FailureReason,
+    int IndexedChunkCount,
     Guid? IndexingJobId,
     IndexingJobStatus? IndexingJobStatus,
     int? IndexingAttemptCount,
