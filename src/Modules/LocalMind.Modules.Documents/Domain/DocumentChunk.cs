@@ -73,4 +73,10 @@ public sealed class DocumentChunk
 
         return new DocumentChunk(id, documentId, chunkIndex, textPreview, pageNumber, sectionTitle, tokenCount, charStart, charEnd, createdAtUtc);
     }
+
+    public void SetVectorId(string vectorId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(vectorId);
+        VectorId = vectorId;
+    }
 }

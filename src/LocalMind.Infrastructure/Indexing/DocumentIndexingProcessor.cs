@@ -1,8 +1,10 @@
 using LocalMind.Infrastructure.Persistence;
+using LocalMind.Modules.AIProviders.Abstractions;
 using LocalMind.Modules.Documents.Abstractions;
 using LocalMind.Modules.Documents.Domain;
 using LocalMind.Modules.Indexing.Abstractions;
 using LocalMind.Modules.Indexing.Domain;
+using LocalMind.Modules.Search.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -13,6 +15,8 @@ public sealed class DocumentIndexingProcessor(
     IFileStorage fileStorage,
     IDocumentContentExtractor contentExtractor,
     ITextChunker textChunker,
+    IEmbeddingModel embeddingModel,
+    IVectorStore vectorStore,
     TimeProvider timeProvider,
     ILogger<DocumentIndexingProcessor> logger)
 {
@@ -46,9 +50,19 @@ public sealed class DocumentIndexingProcessor(
                 throw new InvalidOperationException("No textual content could be extracted from the document.");
             }
 
+            var chunkEmbeddings = await embeddingModel.GenerateAsync(
+                chunkDrafts.Select(static chunkDraft => chunkDraft.Content).ToArray(),
+                cancellationToken);
+
+            if (chunkEmbeddings.Count != chunkDrafts.Count)
+            {
+                throw new InvalidOperationException("Embedding provider returned an unexpected number of vectors.");
+            }
+
             await dbContext.DocumentChunks
                 .Where(documentChunk => documentChunk.DocumentId == document.Id)
                 .ExecuteDeleteAsync(cancellationToken);
+            await vectorStore.DeleteByDocumentIdAsync(document.Id, cancellationToken);
 
             var completedAtUtc = timeProvider.GetUtcNow();
             var documentChunks = chunkDrafts
@@ -65,6 +79,30 @@ public sealed class DocumentIndexingProcessor(
                     completedAtUtc))
                 .ToArray();
 
+            var vectorizedChunks = new VectorizedDocumentChunk[documentChunks.Length];
+            for (var index = 0; index < documentChunks.Length; index++)
+            {
+                var chunk = documentChunks[index];
+                var chunkDraft = chunkDrafts[index];
+                var embedding = chunkEmbeddings[index];
+                chunk.SetVectorId(chunk.Id.ToString());
+
+                vectorizedChunks[index] = new VectorizedDocumentChunk(
+                    chunk.Id,
+                    chunk.DocumentId,
+                    document.OriginalFileName,
+                    chunkDraft.ChunkIndex,
+                    chunkDraft.Content,
+                    chunkDraft.TextPreview,
+                    chunkDraft.PageNumber,
+                    chunkDraft.SectionTitle,
+                    chunkDraft.TokenCount,
+                    chunkDraft.CharStart,
+                    chunkDraft.CharEnd,
+                    embedding);
+            }
+
+            await vectorStore.UpsertAsync(vectorizedChunks, cancellationToken);
             await dbContext.DocumentChunks.AddRangeAsync(documentChunks, cancellationToken);
             indexingJob.MarkCompleted(completedAtUtc);
             document.MarkAvailable(completedAtUtc);
@@ -77,6 +115,15 @@ public sealed class DocumentIndexingProcessor(
         }
         catch (Exception exception)
         {
+            try
+            {
+                await vectorStore.DeleteByDocumentIdAsync(document.Id, CancellationToken.None);
+            }
+            catch (Exception rollbackException)
+            {
+                logger.LogWarning(rollbackException, "Failed to rollback Qdrant vectors for document {DocumentId} after indexing failure.", document.Id);
+            }
+
             var failedAtUtc = timeProvider.GetUtcNow();
             indexingJob.MarkFailed("document-indexing-failed", exception.Message, failedAtUtc);
             document.MarkFailed(exception.Message, failedAtUtc);
