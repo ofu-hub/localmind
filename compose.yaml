@@ -59,6 +59,7 @@ services:
   ollama:
     container_name: ollama-localmind-dev
     image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    gpus: all
     ports:
       - "11434:11434"
     volumes:

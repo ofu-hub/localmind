@@ -21,7 +21,8 @@ public sealed class OllamaChatModel : IChatModel, IDisposable
         _settingsResolver = settingsResolver;
         _httpClient = new HttpClient
         {
-            BaseAddress = new Uri(NormalizeBaseUrl(options.Value.BaseUrl), UriKind.Absolute)
+            BaseAddress = new Uri(NormalizeBaseUrl(options.Value.BaseUrl), UriKind.Absolute),
+            Timeout = TimeSpan.FromSeconds(Math.Max(30, options.Value.ChatRequestTimeoutSeconds))
         };
     }
 
