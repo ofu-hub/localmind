@@ -40,7 +40,7 @@ public sealed class ChatSessionsController(IChatService chatService) : Controlle
 
         try
         {
-            var response = await chatService.SendMessageAsync(sessionId, new PostChatMessageCommand(request.Content, request.TopK), cancellationToken);
+            var response = await chatService.SendMessageAsync(sessionId, new PostChatMessageCommand(request.Content, request.TopK, request.DocumentIds), cancellationToken);
             return response is null ? NotFound() : Ok(response);
         }
         catch (ArgumentOutOfRangeException exception)
@@ -55,4 +55,5 @@ public sealed class PostChatMessageRequest
 {
     public string Content { get; init; } = string.Empty;
     public int TopK { get; init; } = 5;
+    public IReadOnlyCollection<Guid>? DocumentIds { get; init; }
 }

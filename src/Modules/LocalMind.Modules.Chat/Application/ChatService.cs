@@ -54,7 +54,7 @@ public sealed class ChatService(
         var normalizedContent = command.Content.Trim();
         var topK = command.TopK <= 0 ? 5 : command.TopK;
         var existingMessages = await messageRepository.ListByChatSessionAsync(chatSessionId, cancellationToken);
-        var retrieval = await searchService.SearchAsync(new SearchQuery(normalizedContent, topK), cancellationToken);
+        var retrieval = await searchService.SearchAsync(new SearchQuery(normalizedContent, topK, command.DocumentIds), cancellationToken);
         var citations = retrieval.Results
             .Select(result => new ChatMessageCitation(
                 result.DocumentId,

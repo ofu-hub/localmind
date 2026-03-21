@@ -13,6 +13,23 @@ public sealed class DocumentRepository(LocalMindDbContext dbContext) : IDocument
 
     public Task<Document?> GetByIdAsync(Guid documentId, CancellationToken cancellationToken)
     {
-        return dbContext.Documents.SingleOrDefaultAsync(document => document.Id == documentId, cancellationToken);
+        return dbContext.Documents.SingleOrDefaultAsync(
+            document => document.Id == documentId && document.Status != DocumentStatus.Deleted,
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlySet<Guid>> ListSearchableIdsAsync(IReadOnlyCollection<Guid> documentIds, CancellationToken cancellationToken)
+    {
+        if (documentIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var ids = await dbContext.Documents
+            .Where(document => documentIds.Contains(document.Id) && document.Status != DocumentStatus.Deleted)
+            .Select(document => document.Id)
+            .ToListAsync(cancellationToken);
+
+        return ids.ToHashSet();
     }
 }

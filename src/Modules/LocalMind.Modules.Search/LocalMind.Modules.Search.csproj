@@ -7,5 +7,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\LocalMind.SharedKernel\LocalMind.SharedKernel.csproj" />
     <ProjectReference Include="..\LocalMind.Modules.AIProviders\LocalMind.Modules.AIProviders.csproj" />
+    <ProjectReference Include="..\LocalMind.Modules.Documents\LocalMind.Modules.Documents.csproj" />
   </ItemGroup>
 </Project>
