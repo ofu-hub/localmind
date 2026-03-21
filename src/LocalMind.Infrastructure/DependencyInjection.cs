@@ -1,11 +1,15 @@
 using LocalMind.Infrastructure.Indexing;
+using LocalMind.Infrastructure.Ollama;
+using LocalMind.Modules.AIProviders.Abstractions;
 using LocalMind.Modules.Documents.Abstractions;
 using LocalMind.Modules.Indexing.Abstractions;
 using LocalMind.Infrastructure.Options;
 using LocalMind.Infrastructure.Persistence;
 using LocalMind.Infrastructure.Persistence.Repositories;
+using LocalMind.Infrastructure.Qdrant;
 using LocalMind.Infrastructure.Storage;
 using LocalMind.Infrastructure.Workers;
+using LocalMind.Modules.Search.Abstractions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +30,16 @@ public static class DependencyInjection
             .ValidateOnStart();
         services.AddOptions<IndexingWorkerOptions>()
             .Bind(configuration.GetSection(IndexingWorkerOptions.SectionName));
+        services.AddOptions<QdrantOptions>()
+            .Bind(configuration.GetSection(QdrantOptions.SectionName))
+            .Validate(options => Uri.TryCreate(options.Url, UriKind.Absolute, out _), "Qdrant URL must be configured as an absolute URI.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.CollectionName), "Qdrant collection name must be configured.")
+            .ValidateOnStart();
+        services.AddOptions<OllamaOptions>()
+            .Bind(configuration.GetSection(OllamaOptions.SectionName))
+            .Validate(options => Uri.TryCreate(options.BaseUrl, UriKind.Absolute, out _), "Ollama base URL must be configured as an absolute URI.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.EmbeddingModel), "Ollama embedding model must be configured.")
+            .ValidateOnStart();
 
         services.AddDbContext<LocalMindDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<IDocumentRepository, DocumentRepository>();
@@ -35,6 +49,8 @@ public static class DependencyInjection
         services.AddScoped<IFileStorage, LocalFileStorage>();
         services.AddScoped<IDocumentContentExtractor, DocumentContentExtractor>();
         services.AddScoped<ITextChunker, TextChunker>();
+        services.AddSingleton<IEmbeddingModel, OllamaEmbeddingModel>();
+        services.AddSingleton<IVectorStore, QdrantVectorStore>();
         services.AddScoped<DocumentIndexingProcessor>();
         services.AddHostedService<DocumentIndexingWorker>();
         services.AddHealthChecks().AddDbContextCheck<LocalMindDbContext>("postgres");

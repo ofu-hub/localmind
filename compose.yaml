@@ -1,4 +1,4 @@
-﻿name: localmind
+name: localmind
 
 services:
   api:
@@ -13,6 +13,8 @@ services:
       Qdrant__Url: http://qdrant:6333
       Qdrant__CollectionName: document_chunks
       Ollama__BaseUrl: http://ollama:11434
+      Ollama__ChatModel: qwen2.5:7b-instruct
+      Ollama__EmbeddingModel: nomic-embed-text
       Storage__RootPath: /app/storage
     depends_on:
       - postgres

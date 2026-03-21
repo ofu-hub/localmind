@@ -1,4 +1,5 @@
 using LocalMind.Modules.Documents;
+using LocalMind.Modules.Search.Application;
 
 namespace LocalMind.Api.Composition;
 
@@ -7,6 +8,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddLocalMindModules(this IServiceCollection services)
     {
         services.AddDocumentsModule();
+        services.AddScoped<ISearchService, SearchService>();
         return services;
     }
 
