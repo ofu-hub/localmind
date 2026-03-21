@@ -2,7 +2,8 @@
 import { AppLayout } from "../shared/layout/AppLayout";
 import { ChatPage } from "../features/chat/ChatPage";
 import { DocumentsPage } from "../features/documents/DocumentsPage";
-import { PlaceholderPage } from "../shared/layout/PlaceholderPage";
+import { SearchPage } from "../features/search/SearchPage";
+import { SettingsPage } from "../features/settings/SettingsPage";
 
 export function App() {
   return (
@@ -13,26 +14,9 @@ export function App() {
         <Route path="/documents/:documentId" element={<DocumentsPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/chat/:sessionId" element={<ChatPage />} />
-        <Route
-          path="/search"
-          element={
-            <PlaceholderPage
-              title="Search Comes After Chat"
-              description="Semantic retrieval inspection is fixed for the third frontend slice."
-            />
-          }
-        />
-        <Route
-          path="/settings"
-          element={
-            <PlaceholderPage
-              title="Settings Follow The Retrieval Flows"
-              description="AI model and provider settings are part of the third frontend slice."
-            />
-          }
-        />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Route>
     </Routes>
   );
 }
-

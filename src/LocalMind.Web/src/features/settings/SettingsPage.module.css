@@ -1,0 +1,251 @@
+.page {
+  padding: var(--page-padding);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.hero {
+  padding: 2rem;
+  border-radius: 1.75rem;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.62)),
+    radial-gradient(circle at top right, rgba(59, 149, 219, 0.16), transparent 38%);
+  border: 1px solid var(--surface-border);
+  box-shadow: var(--shadow-md);
+}
+
+.eyebrow,
+.panelLabel {
+  margin: 0;
+  color: var(--accent-strong);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.title {
+  margin: 0.8rem 0 0;
+  max-width: 18ch;
+  font-size: clamp(2rem, 3vw, 3rem);
+  line-height: 1.02;
+}
+
+.description {
+  margin: 1rem 0 0;
+  max-width: 52rem;
+  color: var(--text-muted);
+}
+
+.flashMessage,
+.errorBanner {
+  padding: 1rem 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(23, 108, 158, 0.14);
+  background: rgba(255, 255, 255, 0.8);
+  box-shadow: var(--shadow-md);
+}
+
+.errorBanner {
+  color: #7f2436;
+  border-color: rgba(173, 61, 79, 0.18);
+  background: rgba(255, 245, 247, 0.92);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 1rem;
+  align-items: start;
+}
+
+.formCard,
+.infoCard,
+.stateCard {
+  border-radius: 1.5rem;
+  border: 1px solid var(--surface-border);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(18px);
+}
+
+.formCard,
+.infoCard {
+  padding: 1.4rem;
+}
+
+.formHeader,
+.formFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.panelTitle {
+  margin: 0.4rem 0 0;
+  font-size: 1.2rem;
+}
+
+.persistedBadge,
+.formMeta {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.persistedBadge {
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(30, 109, 168, 0.1);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.2rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.field span {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.field input {
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(17, 44, 69, 0.12);
+  background: rgba(255, 255, 255, 0.88);
+  color: #12263b;
+}
+
+.warningCard {
+  margin-top: 1.2rem;
+  padding: 1rem;
+  border-radius: 1.2rem;
+  border: 1px solid rgba(183, 127, 40, 0.16);
+  background: rgba(255, 248, 236, 0.82);
+}
+
+.warningCardActive {
+  border-color: rgba(183, 127, 40, 0.32);
+  box-shadow: 0 0 0 1px rgba(183, 127, 40, 0.08);
+}
+
+.warningCard h4,
+.warningCard p {
+  margin: 0;
+}
+
+.warningCard p {
+  margin-top: 0.65rem;
+  color: #6f571d;
+}
+
+.formFooter {
+  margin-top: 1.2rem;
+}
+
+.primaryAction {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.9rem 1.2rem;
+  background: linear-gradient(180deg, #0f659f, #0a4f81);
+  color: #f9fbff;
+  font-weight: 700;
+  box-shadow: 0 18px 34px rgba(10, 79, 129, 0.18);
+}
+
+.primaryAction:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.noteList {
+  margin: 1rem 0 0;
+  padding-left: 1.2rem;
+  color: #203549;
+}
+
+.noteList li + li {
+  margin-top: 0.7rem;
+}
+
+.stateCard {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.stateCard h4,
+.stateCard p {
+  margin: 0;
+}
+
+.stateCard p {
+  color: var(--text-muted);
+}
+
+.stateError {
+  background: rgba(255, 245, 247, 0.92);
+  border-color: rgba(173, 61, 79, 0.18);
+}
+
+.loadingBar,
+.loadingBarShort {
+  height: 0.9rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(212, 223, 232, 0.6), rgba(237, 244, 248, 0.95), rgba(212, 223, 232, 0.6));
+  background-size: 240% 100%;
+  animation: shimmer 1.6s infinite linear;
+}
+
+.loadingBarShort {
+  width: 56%;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 1080px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+  .page {
+    padding: 1rem;
+  }
+
+  .hero {
+    padding: 1.35rem;
+  }
+
+  .formGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .formHeader,
+  .formFooter {
+    flex-direction: column;
+  }
+}
