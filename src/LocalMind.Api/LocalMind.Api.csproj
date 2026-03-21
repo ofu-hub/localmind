@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\LocalMind.Infrastructure\LocalMind.Infrastructure.csproj" />
+    <ProjectReference Include="..\Modules\LocalMind.Modules.Chat\LocalMind.Modules.Chat.csproj" />
     <ProjectReference Include="..\Modules\LocalMind.Modules.Documents\LocalMind.Modules.Documents.csproj" />
     <ProjectReference Include="..\Modules\LocalMind.Modules.Search\LocalMind.Modules.Search.csproj" />
   </ItemGroup>

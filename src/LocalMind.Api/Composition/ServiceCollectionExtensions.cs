@@ -1,3 +1,5 @@
+using LocalMind.Modules.Chat;
+using LocalMind.Modules.Chat.Application;
 using LocalMind.Modules.Documents;
 using LocalMind.Modules.Search.Application;
 
@@ -8,6 +10,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddLocalMindModules(this IServiceCollection services)
     {
         services.AddDocumentsModule();
+        services.AddChatModule();
         services.AddScoped<ISearchService, SearchService>();
         return services;
     }
