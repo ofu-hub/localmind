@@ -6,7 +6,6 @@ import { ApiError } from "../../shared/api/http";
 import { useI18n } from "../../shared/i18n/I18nProvider";
 import { listDocuments } from "../../shared/api/documents";
 import { searchDocuments, type SearchResult } from "../../shared/api/search";
-import { formatDateTime } from "../../shared/utils/format";
 import styles from "./SearchPage.module.css";
 
 const documentSelectionPageSize = 100;
@@ -81,31 +80,26 @@ export function SearchPage() {
         <div className={styles.heroContent}>
           <span className={styles.eyebrow}>{t("search.eyebrow")}</span>
           <h2 className={styles.title}>{t("search.title")}</h2>
-          <p className={styles.description}>{t("search.description")}</p>
+          <p className={styles.heroMeta}>{t("search.description")}</p>
         </div>
       </header>
 
       {flashMessage ? <div className={styles.flashMessage}>{flashMessage}</div> : null}
       <MutationErrorBanner error={searchMutation.error} />
 
-      <div className={styles.grid}>
+      <section className={styles.workspaceShell}>
         <aside className={styles.selectorPanel}>
           <div className={styles.panelHeader}>
-            <div>
-              <p className={styles.panelLabel}>{t("search.scope.label")}</p>
-              <h3 className={styles.panelTitle}>{t("search.scope.title")}</h3>
-            </div>
+            <h3 className={styles.selectorTitle}>{t("search.scope.title")}</h3>
             <span className={styles.scopeMeta}>{scopeMeta}</span>
           </div>
 
-          <label className={styles.selectorSearch}>
-            <span className={styles.selectorSearchLabel}>{t("common.searchDocuments")}</span>
-            <input
-              value={selectorQuery}
-              onChange={(event) => setSelectorQuery(event.target.value)}
-              placeholder={t("common.searchPlaceholderDocuments")}
-            />
-          </label>
+          <input
+            className={styles.selectorSearch}
+            value={selectorQuery}
+            onChange={(event) => setSelectorQuery(event.target.value)}
+            placeholder={t("common.searchPlaceholderDocuments")}
+          />
 
           {documentsQuery.isLoading ? (
             <LoadingState compact />
@@ -122,11 +116,10 @@ export function SearchPage() {
                 return (
                   <label key={document.documentId} className={clsx(styles.documentOption, checked && styles.documentOptionChecked)}>
                     <input type="checkbox" checked={checked} onChange={() => handleToggleDocument(document.documentId)} />
-                    <div>
+                    <span className={styles.documentKind}>{getDocumentKind(document.fileName, document.contentType)}</span>
+                    <div className={styles.documentCopy}>
                       <span className={styles.documentName}>{document.fileName}</span>
-                      <span className={styles.documentMeta}>
-                        {document.contentType} - {formatDateTime(document.updatedAtUtc, locale)}
-                      </span>
+                      <span className={styles.documentMeta}>{document.contentType}</span>
                     </div>
                   </label>
                 );
@@ -137,6 +130,13 @@ export function SearchPage() {
 
         <div className={styles.workspace}>
           <form className={styles.searchForm} onSubmit={(event) => void handleSubmit(event)}>
+            <div className={styles.workspaceHeader}>
+              <h2 className={styles.workspaceTitle}>{t("search.title")}</h2>
+              <div className={styles.formMeta}>
+                <span>{t("search.form.limit", { count: defaultLimit })}</span>
+                <span>{selectedDocumentIds.length === 0 ? t("search.form.scopeAll") : t("search.form.scopeFiltered")}</span>
+              </div>
+            </div>
             <textarea
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -145,10 +145,6 @@ export function SearchPage() {
               disabled={searchMutation.isPending}
             />
             <div className={styles.formFooter}>
-              <div className={styles.formMeta}>
-                <span>{t("search.form.limit", { count: defaultLimit })}</span>
-                <span>{selectedDocumentIds.length === 0 ? t("search.form.scopeAll") : t("search.form.scopeFiltered")}</span>
-              </div>
               <button type="submit" className={styles.primaryAction} disabled={searchMutation.isPending || !query.trim()}>
                 {searchMutation.isPending ? t("search.form.submitting") : t("search.form.submit")}
               </button>
@@ -162,14 +158,23 @@ export function SearchPage() {
           ) : searchMutation.data && searchMutation.data.results.length === 0 ? (
             <EmptyState title={t("search.empty.noMatchesTitle")} detail={t("search.empty.noMatchesDetail")} />
           ) : (
-            <div className={styles.resultsList}>
-              {searchMutation.data?.results.map((result) => (
-                <SearchResultCard key={result.chunkId} result={result} />
-              ))}
+            <div className={styles.resultsTableWrap}>
+              <div className={styles.resultsHeaderRow}>
+                <span>{t("search.results.score")}</span>
+                <span>{t("search.results.source")}</span>
+                <span>{t("search.results.anchor")}</span>
+                <span>{t("search.results.snippet")}</span>
+                <span>{t("search.results.actions")}</span>
+              </div>
+              <div className={styles.resultsList}>
+                {searchMutation.data?.results.map((result) => (
+                  <SearchResultCard key={result.chunkId} result={result} />
+                ))}
+              </div>
             </div>
           )}
         </div>
-      </div>
+      </section>
     </section>
   );
 }
@@ -183,27 +188,52 @@ function SearchResultCard({ result }: SearchResultCardProps) {
 
   return (
     <article className={styles.resultCard}>
-      <div className={styles.resultHeader}>
-        <div>
-          <Link to={`/documents/${result.documentId}`} className={styles.resultTitle}>
-            {result.fileName}
-          </Link>
-          <p className={styles.resultMeta}>
-            {t("chat.citation.chunk", { chunkIndex: result.chunkIndex })}
-            {result.pageNumber ? ` - ${t("chat.citation.page", { pageNumber: result.pageNumber })}` : ""}
-            {result.sectionTitle ? ` - ${result.sectionTitle}` : ""}
-          </p>
-        </div>
-        <span className={styles.scoreBadge}>{t("search.result.score", { score: result.score.toFixed(3) })}</span>
+      <div className={styles.scoreCell}>
+        <strong className={styles.scoreValue}>{result.score.toFixed(2)}</strong>
+        <span className={styles.scoreBar}>
+          <span style={{ width: `${Math.max(8, Math.min(100, result.score * 100))}%` }} />
+        </span>
       </div>
-
+      <div className={styles.sourceCell}>
+        <span className={styles.documentKind}>{getDocumentKind(result.fileName, "")}</span>
+        <Link to={`/documents/${result.documentId}`} className={styles.resultTitle}>
+          {result.fileName}
+        </Link>
+      </div>
+      <div className={styles.anchorCell}>
+        <span className={styles.resultMeta}>
+          {result.pageNumber
+            ? t("chat.citation.page", { pageNumber: result.pageNumber })
+            : t("chat.citation.chunk", { chunkIndex: result.chunkIndex })}
+        </span>
+        {result.sectionTitle ? <span className={styles.resultSection}>{result.sectionTitle}</span> : null}
+      </div>
       <p className={styles.resultSnippet}>{result.textPreview || result.content}</p>
-      <div className={styles.resultFooter}>
-        <span>{t("search.result.tokens", { count: result.tokenCount })}</span>
-        <span>{t("search.result.range", { start: result.charStart, end: result.charEnd })}</span>
+      <div className={styles.resultActionCell}>
+        <Link to={`/documents/${result.documentId}`} className={styles.viewAction}>
+          {t("search.results.view")}
+        </Link>
       </div>
     </article>
   );
+}
+
+function getDocumentKind(fileName: string, contentType: string): string {
+  const normalized = fileName.toLowerCase();
+
+  if (normalized.endsWith(".pdf") || contentType.includes("pdf")) {
+    return "PDF";
+  }
+
+  if (normalized.endsWith(".md") || contentType.includes("markdown")) {
+    return "MD";
+  }
+
+  if (normalized.endsWith(".txt") || contentType.includes("text/plain")) {
+    return "TXT";
+  }
+
+  return "DOC";
 }
 
 type EmptyStateProps = {

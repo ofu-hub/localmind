@@ -1,4 +1,4 @@
-import type { DocumentStatus, IndexingJobStatus } from "../api/documents";
+import type { DocumentStatus, IndexingJobStatus, IndexingStage } from "../api/documents";
 import type { TranslationKey } from "../i18n/translations";
 
 export function formatDateTime(value: string, locale: string): string {
@@ -89,5 +89,24 @@ export function getIndexingStatusTone(status: IndexingJobStatus): "neutral" | "s
       return "danger";
     default:
       return "neutral";
+  }
+}
+
+export function getIndexingStageKey(stage: IndexingStage): TranslationKey {
+  switch (stage) {
+    case 1:
+      return "status.stage.pending";
+    case 2:
+      return "status.stage.extracting";
+    case 3:
+      return "status.stage.chunking";
+    case 4:
+      return "status.stage.embedding";
+    case 5:
+      return "status.stage.completed";
+    case 6:
+      return "status.stage.failed";
+    default:
+      return "status.indexing.unknown";
   }
 }

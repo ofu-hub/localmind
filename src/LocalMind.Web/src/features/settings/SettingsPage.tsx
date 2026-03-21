@@ -63,7 +63,7 @@ export function SettingsPage() {
         <div className={styles.heroContent}>
           <span className={styles.eyebrow}>{t("settings.eyebrow")}</span>
           <h2 className={styles.title}>{t("settings.title")}</h2>
-          <p className={styles.description}>{t("settings.description")}</p>
+          <p className={styles.heroMeta}>{t("settings.description")}</p>
         </div>
       </header>
 
@@ -79,6 +79,15 @@ export function SettingsPage() {
       ) : (
         <div className={styles.grid}>
           <form className={styles.formCard} onSubmit={(event) => void handleSubmit(event)}>
+            <div className={styles.providerTabs}>
+              <button type="button" className={clsx(styles.providerTab, styles.providerTabActive)}>
+                {t("settings.provider.local")}
+              </button>
+              <button type="button" className={styles.providerTab} disabled>
+                {t("settings.provider.cloud")}
+              </button>
+            </div>
+
             <div className={styles.formHeader}>
               <div>
                 <p className={styles.panelLabel}>{t("settings.form.label")}</p>
@@ -89,48 +98,66 @@ export function SettingsPage() {
               </span>
             </div>
 
-            <div className={styles.formGrid}>
-              <label className={styles.field}>
-                <span>{t("settings.form.chatProvider")}</span>
-                <input
-                  value={formState.chatProvider}
-                  onChange={(event) => setFormState((current) => ({ ...current, chatProvider: event.target.value }))}
-                  placeholder="ollama"
-                />
-              </label>
+            <section className={styles.settingsSection}>
+              <div className={styles.sectionIntro}>
+                <h4>{t("settings.section.chatTitle")}</h4>
+                <p>{t("settings.section.chatDetail")}</p>
+              </div>
+              <div className={styles.sectionBody}>
+                <div className={styles.formGrid}>
+                  <label className={styles.field}>
+                    <span>{t("settings.form.chatProvider")}</span>
+                    <input
+                      value={formState.chatProvider}
+                      onChange={(event) => setFormState((current) => ({ ...current, chatProvider: event.target.value }))}
+                      placeholder="ollama"
+                    />
+                  </label>
 
-              <label className={styles.field}>
-                <span>{t("settings.form.chatModel")}</span>
-                <input
-                  value={formState.chatModel}
-                  onChange={(event) => setFormState((current) => ({ ...current, chatModel: event.target.value }))}
-                  placeholder="qwen2.5:7b-instruct"
-                />
-              </label>
+                  <label className={styles.field}>
+                    <span>{t("settings.form.chatModel")}</span>
+                    <input
+                      value={formState.chatModel}
+                      onChange={(event) => setFormState((current) => ({ ...current, chatModel: event.target.value }))}
+                      placeholder="qwen2.5:7b-instruct"
+                    />
+                  </label>
+                </div>
+              </div>
+            </section>
 
-              <label className={styles.field}>
-                <span>{t("settings.form.embeddingProvider")}</span>
-                <input
-                  value={formState.embeddingProvider}
-                  onChange={(event) => setFormState((current) => ({ ...current, embeddingProvider: event.target.value }))}
-                  placeholder="ollama"
-                />
-              </label>
+            <section className={styles.settingsSection}>
+              <div className={styles.sectionIntro}>
+                <h4>{t("settings.section.embeddingTitle")}</h4>
+                <p>{t("settings.section.embeddingDetail")}</p>
+              </div>
+              <div className={styles.sectionBody}>
+                <div className={styles.formGrid}>
+                  <label className={styles.field}>
+                    <span>{t("settings.form.embeddingProvider")}</span>
+                    <input
+                      value={formState.embeddingProvider}
+                      onChange={(event) => setFormState((current) => ({ ...current, embeddingProvider: event.target.value }))}
+                      placeholder="ollama"
+                    />
+                  </label>
 
-              <label className={styles.field}>
-                <span>{t("settings.form.embeddingModel")}</span>
-                <input
-                  value={formState.embeddingModel}
-                  onChange={(event) => setFormState((current) => ({ ...current, embeddingModel: event.target.value }))}
-                  placeholder="nomic-embed-text"
-                />
-              </label>
-            </div>
+                  <label className={styles.field}>
+                    <span>{t("settings.form.embeddingModel")}</span>
+                    <input
+                      value={formState.embeddingModel}
+                      onChange={(event) => setFormState((current) => ({ ...current, embeddingModel: event.target.value }))}
+                      placeholder="nomic-embed-text"
+                    />
+                  </label>
+                </div>
 
-            <div className={clsx(styles.warningCard, embeddingChanged && styles.warningCardActive)}>
-              <h4>{t("settings.form.warningTitle")}</h4>
-              <p>{t("settings.form.warningDetail")}</p>
-            </div>
+                <div className={clsx(styles.warningCard, embeddingChanged && styles.warningCardActive)}>
+                  <h4>{t("settings.form.warningTitle")}</h4>
+                  <p>{t("settings.form.warningDetail")}</p>
+                </div>
+              </div>
+            </section>
 
             <div className={styles.formFooter}>
               <div className={styles.formMeta}>

@@ -19,6 +19,7 @@ import {
   formatFileSize,
   getDocumentStatusKey,
   getDocumentStatusTone,
+  getIndexingStageKey,
   getIndexingStatusKey,
   getIndexingStatusTone
 } from "../../shared/utils/format";
@@ -67,8 +68,6 @@ export function DocumentsPage() {
   });
 
   const documents = documentsQuery.data;
-  const hasDetailsPanel = Boolean(documentId);
-
   const totalPages = useMemo(() => {
     if (!documents) {
       return 1;
@@ -153,7 +152,9 @@ export function DocumentsPage() {
         <div className={styles.heroContent}>
           <span className={styles.eyebrow}>{t("documents.eyebrow")}</span>
           <h2 className={styles.title}>{t("documents.title")}</h2>
-          <p className={styles.description}>{t("documents.description")}</p>
+          <p className={styles.heroMeta}>
+            {documents ? t("documents.heroTotal", { count: documents.totalCount }) : t("documents.description")}
+          </p>
         </div>
 
         <label className={styles.uploadButton}>
@@ -204,7 +205,7 @@ export function DocumentsPage() {
       {flashMessage ? <div className={styles.flashMessage}>{flashMessage}</div> : null}
       <MutationErrorBanner error={uploadMutation.error ?? reindexMutation.error ?? deleteMutation.error} />
 
-      <div className={clsx(styles.grid, hasDetailsPanel ? styles.gridWithPanel : styles.gridSingleColumn)}>
+      <div className={clsx(styles.grid, styles.gridSingleColumn)}>
         <div className={styles.listCard}>
           <div className={styles.cardHeader}>
             <div>
@@ -231,6 +232,7 @@ export function DocumentsPage() {
                       <th>{t("documents.table.document")}</th>
                       <th>{t("documents.table.status")}</th>
                       <th>{t("documents.table.indexing")}</th>
+                      <th>{t("documents.table.size")}</th>
                       <th>{t("documents.table.updated")}</th>
                       <th className={styles.actionsColumn}>{t("documents.table.actions")}</th>
                     </tr>
@@ -247,9 +249,7 @@ export function DocumentsPage() {
                               onClick={() => navigate(`/documents/${item.documentId}`)}
                             >
                               <span className={styles.documentName}>{item.fileName}</span>
-                              <span className={styles.documentMeta}>
-                                {item.contentType} - {formatFileSize(item.sizeBytes, locale)}
-                              </span>
+                              <span className={styles.documentMeta}>{item.contentType}</span>
                             </button>
                           </td>
                           <td>
@@ -263,15 +263,25 @@ export function DocumentsPage() {
                                 <StatusBadge tone={getIndexingStatusTone(item.indexingJobStatus)}>
                                   {t(getIndexingStatusKey(item.indexingJobStatus))}
                                 </StatusBadge>
-                                <span className={styles.indexingMeta}>
-                                  {item.indexingAttemptCount
-                                    ? t("documents.table.attempt", { count: item.indexingAttemptCount })
-                                    : t("documents.table.noAttemptsYet")}
-                                </span>
+                                {item.indexingProcessedChunkCount !== null && item.indexingTotalChunkCount !== null ? (
+                                  <span className={styles.indexingMeta}>
+                                    {t("documents.table.progress", {
+                                      current: item.indexingProcessedChunkCount,
+                                      total: item.indexingTotalChunkCount
+                                    })}
+                                  </span>
+                                ) : item.indexingJobStatus === 2 && item.indexingAttemptCount ? (
+                                  <span className={styles.indexingMeta}>
+                                    {t("documents.table.attempt", { count: item.indexingAttemptCount })}
+                                  </span>
+                                ) : null}
                               </div>
                             ) : (
                               <span className={styles.mutedText}>{t("documents.table.noJobYet")}</span>
                             )}
+                          </td>
+                          <td>
+                            <span className={styles.documentMeta}>{formatFileSize(item.sizeBytes, locale)}</span>
                           </td>
                           <td>
                             <span className={styles.documentMeta}>{formatDateTime(item.updatedAtUtc, locale)}</span>
@@ -325,7 +335,7 @@ export function DocumentsPage() {
         </div>
 
         <DocumentDetailsPanel
-          isOpen={hasDetailsPanel}
+          isOpen={Boolean(documentId)}
           document={selectedDocumentQuery.data}
           isLoading={selectedDocumentQuery.isLoading}
           error={selectedDocumentQuery.isError ? selectedDocumentQuery.error : null}
@@ -362,7 +372,7 @@ type DocumentDetailsPanelProps = {
 
 function DocumentDetailsPanel({
   isOpen,
-  document,
+  document: selectedDocument,
   isLoading,
   error,
   onClose,
@@ -373,96 +383,189 @@ function DocumentDetailsPanel({
 }: DocumentDetailsPanelProps) {
   const { locale, t } = useI18n();
 
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.document.body.style.overflow = "hidden";
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.document.body.style.overflow = "";
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) {
     return null;
   }
 
   return (
-    <aside className={styles.detailsPanel}>
-      <div className={styles.detailsHeader}>
-        <div>
-          <p className={styles.cardLabel}>{t("documents.details.label")}</p>
-          <h3 className={styles.cardTitle}>{document?.fileName ?? t("common.loading")}</h3>
+    <div className={styles.drawerOverlay} onClick={onClose} role="presentation">
+      <aside className={styles.detailsPanel} onClick={(event) => event.stopPropagation()} aria-label={t("documents.details.label")}>
+        <div className={styles.detailsHeader}>
+          <h3 className={styles.drawerTitle}>
+            {t("documents.details.label")}: {selectedDocument?.fileName ?? t("common.loading")}
+          </h3>
+          <button type="button" className={styles.closeButton} onClick={onClose} aria-label={t("documents.details.close")}>
+            ×
+          </button>
         </div>
-        <button type="button" className={styles.closeButton} onClick={onClose} aria-label={t("documents.details.close")}>
-          Г—
-        </button>
-      </div>
 
-      {isLoading ? (
-        <DocumentsLoadingState compact />
-      ) : error ? (
-        <ErrorState title={t("documents.error.detailsTitle")} detail={getErrorMessage(error, t)} compact />
-      ) : !document ? (
-        <EmptyState title={t("documents.details.notFoundTitle")} detail={t("documents.details.notFoundDetail")} compact />
-      ) : (
-        <>
-          <div className={styles.detailsStack}>
-            <div className={styles.heroTile}>
-              <StatusBadge tone={getDocumentStatusTone(document.status)}>
-                {t(getDocumentStatusKey(document.status))}
-              </StatusBadge>
-              <p className={styles.heroMeta}>
-                {document.contentType} - {formatFileSize(document.sizeBytes, locale)}
-              </p>
-            </div>
+        {isLoading ? (
+          <DocumentsLoadingState compact />
+        ) : error ? (
+          <ErrorState title={t("documents.error.detailsTitle")} detail={getErrorMessage(error, t)} compact />
+        ) : !selectedDocument ? (
+          <EmptyState title={t("documents.details.notFoundTitle")} detail={t("documents.details.notFoundDetail")} compact />
+        ) : (
+          <>
+            <div className={styles.detailsStack}>
+              <section className={styles.drawerSection}>
+                <h4 className={styles.drawerSectionTitle}>{t("documents.details.sectionMetadata")}</h4>
+                <DetailList
+                  items={[
+                    { label: t("documents.details.fileName"), value: selectedDocument.fileName },
+                    { label: t("documents.details.fileType"), value: selectedDocument.contentType },
+                    { label: t("documents.details.fileSize"), value: formatFileSize(selectedDocument.sizeBytes, locale) },
+                    { label: t("documents.details.created"), value: formatDateTime(selectedDocument.createdAtUtc, locale) },
+                    { label: t("documents.details.updated"), value: formatDateTime(selectedDocument.updatedAtUtc, locale) }
+                  ]}
+                />
+              </section>
 
-            <DetailGrid
-              items={[
-                { label: t("documents.details.created"), value: formatDateTime(document.createdAtUtc, locale) },
-                { label: t("documents.details.updated"), value: formatDateTime(document.updatedAtUtc, locale) },
-                { label: t("documents.details.lastIndexed"), value: formatNullableDate(document.lastIndexedAtUtc, locale, t) },
-                { label: t("documents.details.indexedChunks"), value: String(document.indexedChunkCount) }
-              ]}
-            />
-
-            <section className={styles.section}>
-              <div className={styles.sectionHeader}>
-                <h4>{t("documents.details.latestJob")}</h4>
-                {document.indexingJobStatus ? (
-                  <StatusBadge tone={getIndexingStatusTone(document.indexingJobStatus)}>
-                    {t(getIndexingStatusKey(document.indexingJobStatus))}
+              <section className={styles.drawerSection}>
+                <h4 className={styles.drawerSectionTitle}>{t("documents.details.sectionLifecycle")}</h4>
+                <div className={styles.lifecycleStatusRow}>
+                  <StatusBadge tone={getDocumentStatusTone(selectedDocument.status)}>
+                    {t(getDocumentStatusKey(selectedDocument.status))}
                   </StatusBadge>
-                ) : null}
-              </div>
+                  {selectedDocument.indexingJobStatus ? (
+                    <StatusBadge tone={getIndexingStatusTone(selectedDocument.indexingJobStatus)}>
+                      {t(getIndexingStatusKey(selectedDocument.indexingJobStatus))}
+                    </StatusBadge>
+                  ) : null}
+                </div>
 
-              <DetailGrid
-                items={[
-                  { label: t("documents.details.jobId"), value: document.indexingJobId ?? t("common.none") },
-                  { label: t("documents.details.attempts"), value: document.indexingAttemptCount?.toString() ?? "0" },
-                  { label: t("documents.details.completed"), value: formatNullableDate(document.indexingCompletedAtUtc, locale, t) },
-                  {
-                    label: t("documents.details.failure"),
-                    value: document.indexingErrorMessage ?? document.failureReason ?? t("common.none")
-                  }
-                ]}
-              />
-            </section>
-          </div>
+                <DetailList
+                  items={[
+                    {
+                      label: t("documents.details.stage"),
+                      value: selectedDocument.indexingStage
+                        ? t(getIndexingStageKey(selectedDocument.indexingStage))
+                        : t("common.notAvailable")
+                    },
+                    {
+                      label: t("documents.details.progress"),
+                      value:
+                        selectedDocument.indexingProcessedChunkCount !== null && selectedDocument.indexingTotalChunkCount !== null
+                          ? t("documents.details.progressValue", {
+                              current: selectedDocument.indexingProcessedChunkCount,
+                              total: selectedDocument.indexingTotalChunkCount
+                            })
+                          : t("common.notAvailable")
+                    },
+                    {
+                      label: t("documents.details.lastIndexed"),
+                      value: formatNullableDate(selectedDocument.lastIndexedAtUtc, locale, t)
+                    },
+                    { label: t("documents.details.indexedChunks"), value: String(selectedDocument.indexedChunkCount) }
+                  ]}
+                />
 
-          <div className={styles.panelActions}>
-            <button type="button" className={styles.primaryAction} onClick={onReindex} disabled={isReindexing || isDeleting}>
-              {isReindexing ? t("documents.action.reindexing") : t("documents.action.reindex")}
-            </button>
-            <button type="button" className={styles.dangerAction} onClick={onDelete} disabled={isDeleting}>
-              {isDeleting ? t("documents.action.deleting") : t("documents.action.delete")}
-            </button>
-          </div>
-        </>
-      )}
-    </aside>
+                <div className={styles.lifecycleMetrics}>
+                  <p className={styles.metricsLabel}>{t("documents.details.systemStats")}</p>
+                  <ul className={styles.metricsList}>
+                    <li>
+                      <span>{t("documents.details.jobId")}</span>
+                      <strong>{selectedDocument.indexingJobId ?? t("common.none")}</strong>
+                    </li>
+                    <li>
+                      <span>{t("documents.details.attempts")}</span>
+                      <strong>{selectedDocument.indexingAttemptCount?.toString() ?? "0"}</strong>
+                    </li>
+                    <li>
+                      <span>{t("documents.details.averageChunkLength")}</span>
+                      <strong>
+                        {selectedDocument.averageChunkLengthChars !== null
+                          ? t("documents.details.valueChars", { count: selectedDocument.averageChunkLengthChars })
+                          : t("common.notAvailable")}
+                      </strong>
+                    </li>
+                    <li>
+                      <span>{t("documents.details.averageChunkTokens")}</span>
+                      <strong>
+                        {selectedDocument.averageChunkTokenCount !== null
+                          ? t("documents.details.valueTokens", { count: selectedDocument.averageChunkTokenCount })
+                          : t("common.notAvailable")}
+                      </strong>
+                    </li>
+                    <li>
+                      <span>{t("documents.details.maxChunkLength")}</span>
+                      <strong>
+                        {selectedDocument.maxChunkLengthChars !== null
+                          ? t("documents.details.valueChars", { count: selectedDocument.maxChunkLengthChars })
+                          : t("common.notAvailable")}
+                      </strong>
+                    </li>
+                    <li>
+                      <span>{t("documents.details.completed")}</span>
+                      <strong>{formatNullableDate(selectedDocument.indexingCompletedAtUtc, locale, t)}</strong>
+                    </li>
+                  </ul>
+                </div>
+              </section>
+
+              <section className={styles.drawerSection}>
+                <h4 className={styles.drawerSectionTitle}>{t("documents.details.sectionFailure")}</h4>
+                <p className={styles.failureText}>
+                  {selectedDocument.indexingErrorMessage ?? selectedDocument.failureReason ?? t("documents.details.noFailure")}
+                </p>
+              </section>
+
+              <section className={styles.drawerSection}>
+                <h4 className={styles.drawerSectionTitle}>{t("documents.details.sectionActions")}</h4>
+                <div className={styles.drawerActions}>
+                  <button
+                    type="button"
+                    className={styles.secondaryAction}
+                    onClick={onReindex}
+                    disabled={isReindexing || isDeleting}
+                  >
+                    {isReindexing ? t("documents.action.reindexing") : t("documents.action.reindex")}
+                  </button>
+                  <button type="button" className={styles.dangerAction} onClick={onDelete} disabled={isDeleting}>
+                    {isDeleting ? t("documents.action.deleting") : t("documents.action.delete")}
+                  </button>
+                  <button type="button" className={styles.primaryAction} onClick={onClose}>
+                    {t("documents.details.close")}
+                  </button>
+                </div>
+              </section>
+            </div>
+          </>
+        )}
+      </aside>
+    </div>
   );
 }
 
-type DetailGridProps = {
+type DetailListProps = {
   items: Array<{ label: string; value: string }>;
 };
 
-function DetailGrid({ items }: DetailGridProps) {
+function DetailList({ items }: DetailListProps) {
   return (
-    <dl className={styles.detailGrid}>
+    <dl className={styles.detailList}>
       {items.map((item) => (
-        <div key={item.label} className={styles.detailCard}>
+        <div key={item.label} className={styles.detailListRow}>
           <dt>{item.label}</dt>
           <dd>{item.value}</dd>
         </div>

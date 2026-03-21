@@ -121,7 +121,7 @@ export function ChatPage() {
         <div className={styles.heroContent}>
           <span className={styles.eyebrow}>{t("chat.eyebrow")}</span>
           <h2 className={styles.title}>{t("chat.title")}</h2>
-          <p className={styles.description}>{t("chat.description")}</p>
+          <p className={styles.heroMeta}>{t("chat.description")}</p>
         </div>
 
         <button
@@ -139,41 +139,19 @@ export function ChatPage() {
       {flashMessage ? <div className={styles.flashMessage}>{flashMessage}</div> : null}
       <MutationErrorBanner error={mutationError} />
 
-      <div className={styles.grid}>
+      <section className={styles.workspaceShell}>
         <aside className={styles.selectorPanel}>
           <div className={styles.panelHeader}>
-            <div>
-              <p className={styles.panelLabel}>{t("chat.scope.label")}</p>
-              <h3 className={styles.panelTitle}>{t("chat.scope.title")}</h3>
-            </div>
+            <h3 className={styles.selectorTitle}>{t("chat.scope.title")}</h3>
             <span className={styles.scopeMeta}>{scopeMeta}</span>
           </div>
 
-          <p className={styles.scopeDescription}>{t("chat.scope.description")}</p>
-
-          <label className={styles.selectorSearch}>
-            <span className={styles.selectorSearchLabel}>{t("common.searchDocuments")}</span>
-            <input
-              value={selectorQuery}
-              onChange={(event) => setSelectorQuery(event.target.value)}
-              placeholder={t("common.searchPlaceholderDocuments")}
-            />
-          </label>
-
-          {selectedDocuments.length > 0 ? (
-            <div className={styles.selectedPills}>
-              {selectedDocuments.map((document) => (
-                <button
-                  key={document.documentId}
-                  type="button"
-                  className={styles.scopePill}
-                  onClick={() => handleToggleDocument(document.documentId)}
-                >
-                  {document.fileName}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <input
+            className={styles.selectorSearch}
+            value={selectorQuery}
+            onChange={(event) => setSelectorQuery(event.target.value)}
+            placeholder={t("common.searchPlaceholderDocuments")}
+          />
 
           {documentsQuery.isLoading ? (
             <LoadingState compact />
@@ -190,11 +168,10 @@ export function ChatPage() {
                 return (
                   <label key={document.documentId} className={clsx(styles.documentOption, checked && styles.documentOptionChecked)}>
                     <input type="checkbox" checked={checked} onChange={() => handleToggleDocument(document.documentId)} />
-                    <div>
+                    <span className={styles.documentKind}>{getDocumentKind(document.fileName, document.contentType)}</span>
+                    <div className={styles.documentCopy}>
                       <span className={styles.documentName}>{document.fileName}</span>
-                      <span className={styles.documentMeta}>
-                        {document.contentType} - {formatDateTime(document.updatedAtUtc, locale)}
-                      </span>
+                      <span className={styles.documentMeta}>{document.contentType}</span>
                     </div>
                   </label>
                 );
@@ -205,7 +182,10 @@ export function ChatPage() {
 
         <div className={styles.workspace}>
           {!sessionId ? (
-            <EmptyState title={t("chat.workspace.noSessionTitle")} detail={t("chat.workspace.noSessionDetail")} />
+            <div className={styles.emptyWorkspace}>
+              <h2 className={styles.workspaceTitle}>{t("chat.title")}</h2>
+              <EmptyState title={t("chat.workspace.noSessionTitle")} detail={t("chat.workspace.noSessionDetail")} compact />
+            </div>
           ) : sessionQuery.isLoading ? (
             <LoadingState />
           ) : sessionQuery.isError ? (
@@ -215,12 +195,9 @@ export function ChatPage() {
           ) : (
             <>
               <div className={styles.workspaceHeader}>
-                <div>
-                  <p className={styles.panelLabel}>{t("chat.workspace.label")}</p>
-                  <h3 className={styles.panelTitle}>{t("chat.workspace.title")}</h3>
-                </div>
+                <h2 className={styles.workspaceTitle}>{t("chat.title")}</h2>
                 <div className={styles.sessionMeta}>
-                  <span>{t("chat.workspace.created", { value: formatDateTime(sessionQuery.data.createdAtUtc, locale) })}</span>
+                  <span>{selectedDocumentIds.length === 0 ? t("chat.composer.scopeAll") : t("chat.composer.scopeFiltered")}</span>
                   <span>{t("chat.workspace.updated", { value: formatDateTime(sessionQuery.data.updatedAtUtc, locale) })}</span>
                 </div>
               </div>
@@ -235,6 +212,9 @@ export function ChatPage() {
               </div>
 
               <form className={styles.composer} onSubmit={(event) => void handleSubmit(event)}>
+                <div className={styles.composerHint}>
+                  {selectedDocumentIds.length === 0 ? t("chat.composer.scopeAll") : t("chat.composer.scopeFiltered")}
+                </div>
                 <textarea
                   value={composerValue}
                   onChange={(event) => setComposerValue(event.target.value)}
@@ -243,12 +223,6 @@ export function ChatPage() {
                   disabled={sendMessageMutation.isPending}
                 />
                 <div className={styles.composerFooter}>
-                  <div className={styles.composerMeta}>
-                    <span>{t("chat.composer.topK", { count: defaultTopK })}</span>
-                    <span>
-                      {selectedDocumentIds.length === 0 ? t("chat.composer.scopeAll") : t("chat.composer.scopeFiltered")}
-                    </span>
-                  </div>
                   <button
                     type="submit"
                     className={styles.primaryAction}
@@ -261,7 +235,7 @@ export function ChatPage() {
             </>
           )}
         </div>
-      </div>
+      </section>
     </section>
   );
 }
@@ -277,20 +251,28 @@ function MessageCard({ message }: MessageCardProps) {
   return (
     <article className={clsx(styles.messageCard, isAssistant ? styles.assistantMessage : styles.userMessage)}>
       <div className={styles.messageHeader}>
-        <div>
-          <span className={styles.messageRole}>{isAssistant ? t("chat.message.assistant") : t("chat.message.user")}</span>
-          <span className={styles.messageTimestamp}>{formatDateTime(message.createdAtUtc, locale)}</span>
+        <div className={styles.messageIdentity}>
+          <span className={clsx(styles.avatar, isAssistant ? styles.avatarAssistant : styles.avatarUser)}>
+            {isAssistant ? "LM" : "You"}
+          </span>
+          <div>
+            <span className={styles.messageRole}>{isAssistant ? t("chat.message.assistant") : t("chat.message.user")}</span>
+            <span className={styles.messageTimestamp}>{formatDateTime(message.createdAtUtc, locale)}</span>
+          </div>
         </div>
-        {isAssistant && message.provider && message.model ? <span className={styles.modelMeta}>{`${message.provider} - ${message.model}`}</span> : null}
+        {isAssistant && message.provider && message.model ? <span className={styles.modelMeta}>{`${message.provider} · ${message.model}`}</span> : null}
       </div>
 
       <p className={styles.messageContent}>{message.content}</p>
 
       {isAssistant && message.citations.length > 0 ? (
-        <div className={styles.citationList}>
+        <div className={styles.citationBlock}>
+          <p className={styles.citationBlockTitle}>{t("chat.citation.title")}</p>
+          <div className={styles.citationList}>
           {message.citations.map((citation) => (
             <CitationCard key={citation.chunkId} citation={citation} />
           ))}
+        </div>
         </div>
       ) : null}
     </article>
@@ -317,6 +299,24 @@ function CitationCard({ citation }: CitationCardProps) {
       {citation.sectionTitle ? <span className={styles.citationSection}>{citation.sectionTitle}</span> : null}
     </Link>
   );
+}
+
+function getDocumentKind(fileName: string, contentType: string): string {
+  const normalized = fileName.toLowerCase();
+
+  if (normalized.endsWith(".pdf") || contentType.includes("pdf")) {
+    return "PDF";
+  }
+
+  if (normalized.endsWith(".md") || contentType.includes("markdown")) {
+    return "MD";
+  }
+
+  if (normalized.endsWith(".txt") || contentType.includes("text/plain")) {
+    return "TXT";
+  }
+
+  return "DOC";
 }
 
 type EmptyStateProps = {
