@@ -4,8 +4,8 @@ import styles from "./AppLayout.module.css";
 const navItems = [
   { to: "/documents", label: "Documents", status: "Live" },
   { to: "/chat", label: "Chat", status: "Live" },
-  { to: "/search", label: "Search", status: "Later" },
-  { to: "/settings", label: "Settings", status: "Later" }
+  { to: "/search", label: "Search", status: "Live" },
+  { to: "/settings", label: "Settings", status: "Live" }
 ];
 
 export function AppLayout() {
@@ -35,7 +35,7 @@ export function AppLayout() {
 
         <div className={styles.sidebarFooter}>
           <p className={styles.sidebarLabel}>Current Slice</p>
-          <p className={styles.sidebarText}>Documents and citation-aware chat over the live LocalMind API.</p>
+          <p className={styles.sidebarText}>Documents, chat, retrieval inspection, and AI settings over the live LocalMind API.</p>
         </div>
       </aside>
 
@@ -45,4 +45,3 @@ export function AppLayout() {
     </div>
   );
 }
-
