@@ -1,4 +1,4 @@
-.shell {
+﻿.shell {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
   min-height: 100vh;
@@ -7,7 +7,7 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 1.25rem;
   padding: 2rem 1.5rem;
   background:
     linear-gradient(180deg, rgba(15, 65, 116, 0.95) 0%, rgba(11, 38, 68, 0.98) 100%),
@@ -17,33 +17,26 @@
 
 .brand {
   display: flex;
-  align-items: center;
-  gap: 1rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.brandBadge {
-  display: inline-grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 1rem;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.brandTitle {
-  margin: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
+.brandLogo {
+  display: block;
+  width: min(100%, 204px);
+  height: auto;
 }
 
 .brandSubtitle {
-  margin: 0.25rem 0 0;
+  margin: 0;
   color: rgba(245, 247, 251, 0.72);
   font-size: 0.92rem;
+  line-height: 1.45;
 }
 
 .nav {
@@ -56,6 +49,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.75rem;
   padding: 0.95rem 1rem;
   border-radius: 1rem;
   color: inherit;
@@ -83,12 +77,43 @@
   color: rgba(245, 247, 251, 0.7);
 }
 
+.languageCard,
 .sidebarFooter {
-  margin-top: auto;
   padding: 1rem;
   border-radius: 1rem;
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.languageSwitch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-top: 0.7rem;
+}
+
+.languageButton {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  padding: 0.7rem 0.9rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5f7fb;
+  font-weight: 700;
+  transition: background 120ms ease, border-color 120ms ease, transform 120ms ease;
+}
+
+.languageButton:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: translateY(-1px);
+}
+
+.languageButtonActive {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.sidebarFooter {
+  margin-top: auto;
 }
 
 .sidebarLabel {
@@ -115,8 +140,16 @@
   }
 
   .sidebar {
-    gap: 1.25rem;
+    gap: 1rem;
     padding: 1.25rem;
+  }
+
+  .brand {
+    padding: 0.85rem 0.95rem;
+  }
+
+  .brandLogo {
+    width: min(100%, 190px);
   }
 
   .nav {
@@ -126,7 +159,8 @@
 }
 
 @media (max-width: 640px) {
-  .nav {
+  .nav,
+  .languageSwitch {
     grid-template-columns: 1fr;
   }
 }

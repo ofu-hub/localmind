@@ -1,0 +1,28 @@
+﻿<svg width="96" height="96" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="96" height="96" rx="24" fill="#0F4174" />
+  <g stroke="#B9E4FF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 44L34 25L42 33V29H50V42L59 51H52V71H40V62H31V71H15V44Z" />
+    <path d="M30 39L35 34L41 34L45 39L51 39L54 44L52 50L55 56L51 61L45 62L40 66L34 64L29 68L24 64L18 63L15 57L17 51L15 46L18 41L24 40L30 39Z" />
+    <circle cx="27" cy="39" r="2" />
+    <circle cx="35" cy="34" r="2" />
+    <circle cx="44" cy="34" r="2" />
+    <circle cx="51" cy="40" r="2" />
+    <circle cx="54" cy="48" r="2" />
+    <circle cx="51" cy="57" r="2" />
+    <circle cx="43" cy="61" r="2" />
+    <circle cx="35" cy="60" r="2" />
+    <circle cx="27" cy="56" r="2" />
+    <circle cx="24" cy="48" r="2" />
+    <circle cx="39" cy="47" r="2.4" />
+    <path d="M27 39L35 34L39 47L27 39Z" />
+    <path d="M35 34L44 34L39 47L35 34Z" />
+    <path d="M44 34L51 40L39 47L44 34Z" />
+    <path d="M51 40L54 48L39 47L51 40Z" />
+    <path d="M54 48L51 57L39 47L54 48Z" />
+    <path d="M51 57L43 61L39 47L51 57Z" />
+    <path d="M43 61L35 60L39 47L43 61Z" />
+    <path d="M35 60L27 56L39 47L35 60Z" />
+    <path d="M27 56L24 48L39 47L27 56Z" />
+    <path d="M24 48L27 39L39 47L24 48Z" />
+  </g>
+</svg>

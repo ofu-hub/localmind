@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import clsx from "clsx";
 import { ApiError } from "../../shared/api/http";
+import { useI18n } from "../../shared/i18n/I18nProvider";
 import { getAiSettings, updateAiSettings, type AiSettings } from "../../shared/api/settings";
 import { formatDateTime } from "../../shared/utils/format";
 import styles from "./SettingsPage.module.css";
@@ -14,6 +15,7 @@ type SettingsFormState = {
 };
 
 export function SettingsPage() {
+  const { locale, t } = useI18n();
   const [formState, setFormState] = useState<SettingsFormState>({
     chatProvider: "",
     chatModel: "",
@@ -36,7 +38,7 @@ export function SettingsPage() {
   const saveMutation = useMutation({
     mutationFn: () => updateAiSettings(formState),
     onSuccess: (response) => {
-      setFlashMessage("AI settings saved. Reindex documents if you changed the embedding model.");
+      setFlashMessage(t("settings.flash.saved"));
       setFormState(mapToFormState(response));
     }
   });
@@ -58,13 +60,10 @@ export function SettingsPage() {
   return (
     <section className={styles.page}>
       <header className={styles.hero}>
-        <div>
-          <span className={styles.eyebrow}>Settings</span>
-          <h2 className={styles.title}>Keep the model baseline explicit and operationally legible.</h2>
-          <p className={styles.description}>
-            Settings remain intentionally small in the MVP. The important part is making current provider and model
-            choices visible, editable, and tied to reindex expectations.
-          </p>
+        <div className={styles.heroContent}>
+          <span className={styles.eyebrow}>{t("settings.eyebrow")}</span>
+          <h2 className={styles.title}>{t("settings.title")}</h2>
+          <p className={styles.description}>{t("settings.description")}</p>
         </div>
       </header>
 
@@ -74,25 +73,25 @@ export function SettingsPage() {
       {settingsQuery.isLoading ? (
         <LoadingState />
       ) : settingsQuery.isError ? (
-        <ErrorState title="Could not load AI settings" detail={getErrorMessage(settingsQuery.error)} />
+        <ErrorState title={t("settings.error.title")} detail={getErrorMessage(settingsQuery.error, t)} />
       ) : !settingsQuery.data ? (
-        <EmptyState title="No settings available" detail="The API did not return an AI settings payload." />
+        <EmptyState title={t("settings.empty.title")} detail={t("settings.empty.detail")} />
       ) : (
         <div className={styles.grid}>
           <form className={styles.formCard} onSubmit={(event) => void handleSubmit(event)}>
             <div className={styles.formHeader}>
               <div>
-                <p className={styles.panelLabel}>Current AI Baseline</p>
-                <h3 className={styles.panelTitle}>Provider and model selection</h3>
+                <p className={styles.panelLabel}>{t("settings.form.label")}</p>
+                <h3 className={styles.panelTitle}>{t("settings.form.title")}</h3>
               </div>
               <span className={styles.persistedBadge}>
-                {settingsQuery.data.isPersisted ? "Persisted override" : "Config-backed default"}
+                {settingsQuery.data.isPersisted ? t("settings.form.persisted") : t("settings.form.default")}
               </span>
             </div>
 
             <div className={styles.formGrid}>
               <label className={styles.field}>
-                <span>Chat provider</span>
+                <span>{t("settings.form.chatProvider")}</span>
                 <input
                   value={formState.chatProvider}
                   onChange={(event) => setFormState((current) => ({ ...current, chatProvider: event.target.value }))}
@@ -101,7 +100,7 @@ export function SettingsPage() {
               </label>
 
               <label className={styles.field}>
-                <span>Chat model</span>
+                <span>{t("settings.form.chatModel")}</span>
                 <input
                   value={formState.chatModel}
                   onChange={(event) => setFormState((current) => ({ ...current, chatModel: event.target.value }))}
@@ -110,7 +109,7 @@ export function SettingsPage() {
               </label>
 
               <label className={styles.field}>
-                <span>Embedding provider</span>
+                <span>{t("settings.form.embeddingProvider")}</span>
                 <input
                   value={formState.embeddingProvider}
                   onChange={(event) => setFormState((current) => ({ ...current, embeddingProvider: event.target.value }))}
@@ -119,7 +118,7 @@ export function SettingsPage() {
               </label>
 
               <label className={styles.field}>
-                <span>Embedding model</span>
+                <span>{t("settings.form.embeddingModel")}</span>
                 <input
                   value={formState.embeddingModel}
                   onChange={(event) => setFormState((current) => ({ ...current, embeddingModel: event.target.value }))}
@@ -129,31 +128,32 @@ export function SettingsPage() {
             </div>
 
             <div className={clsx(styles.warningCard, embeddingChanged && styles.warningCardActive)}>
-              <h4>Reindex implication</h4>
-              <p>
-                Changing the embedding provider or model does not rebuild existing vectors automatically. Reindex the
-                affected documents after saving if you want retrieval and chat to use the new embedding baseline.
-              </p>
+              <h4>{t("settings.form.warningTitle")}</h4>
+              <p>{t("settings.form.warningDetail")}</p>
             </div>
 
             <div className={styles.formFooter}>
               <div className={styles.formMeta}>
-                <span>Last updated {settingsQuery.data.updatedAtUtc ? formatDateTime(settingsQuery.data.updatedAtUtc) : "Not persisted yet"}</span>
+                <span>
+                  {t("settings.form.lastUpdated", {
+                    value: settingsQuery.data.updatedAtUtc ? formatDateTime(settingsQuery.data.updatedAtUtc, locale) : t("settings.form.notPersisted")
+                  })}
+                </span>
               </div>
               <button type="submit" className={styles.primaryAction} disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? "Saving..." : "Save Settings"}
+                {saveMutation.isPending ? t("settings.form.saving") : t("settings.form.save")}
               </button>
             </div>
           </form>
 
           <aside className={styles.infoCard}>
-            <p className={styles.panelLabel}>Operational Notes</p>
-            <h3 className={styles.panelTitle}>What these settings actually change</h3>
+            <p className={styles.panelLabel}>{t("settings.notes.label")}</p>
+            <h3 className={styles.panelTitle}>{t("settings.notes.title")}</h3>
             <ul className={styles.noteList}>
-              <li>Chat provider and model affect future assistant answers only.</li>
-              <li>Embedding provider and model affect future query vectors and any reindexed document chunks.</li>
-              <li>Existing vectors remain as-is until documents are explicitly reindexed.</li>
-              <li>The MVP keeps settings operator-focused; advanced health checks and cloud onboarding stay out of scope.</li>
+              <li>{t("settings.notes.item1")}</li>
+              <li>{t("settings.notes.item2")}</li>
+              <li>{t("settings.notes.item3")}</li>
+              <li>{t("settings.notes.item4")}</li>
             </ul>
           </aside>
         </div>
@@ -214,17 +214,19 @@ type MutationErrorBannerProps = {
 };
 
 function MutationErrorBanner({ error }: MutationErrorBannerProps) {
+  const { t } = useI18n();
+
   if (!error) {
     return null;
   }
 
-  return <div className={styles.errorBanner}>{getErrorMessage(error)}</div>;
+  return <div className={styles.errorBanner}>{getErrorMessage(error, t)}</div>;
 }
 
-function getErrorMessage(error: Error): string {
+function getErrorMessage(error: Error, t: ReturnType<typeof useI18n>["t"]): string {
   if (error instanceof ApiError) {
     return error.message;
   }
 
-  return "An unexpected error occurred while talking to the LocalMind API.";
+  return t("errors.unexpected");
 }
