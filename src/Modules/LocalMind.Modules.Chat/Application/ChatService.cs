@@ -3,6 +3,7 @@ using LocalMind.Modules.AIProviders.Abstractions;
 using LocalMind.Modules.Chat.Abstractions;
 using LocalMind.Modules.Chat.Domain;
 using LocalMind.Modules.Search.Application;
+using Microsoft.Extensions.Logging;
 
 namespace LocalMind.Modules.Chat.Application;
 
@@ -12,7 +13,8 @@ public sealed class ChatService(
     IChatUnitOfWork unitOfWork,
     ISearchService searchService,
     IChatModel chatModel,
-    TimeProvider timeProvider) : IChatService
+    TimeProvider timeProvider,
+    ILogger<ChatService> logger) : IChatService
 {
     private static readonly JsonSerializerOptions JsonSerializerOptions = new(JsonSerializerDefaults.Web);
 
@@ -22,6 +24,7 @@ public sealed class ChatService(
         var chatSession = ChatSession.Create(Guid.NewGuid(), now);
         await chatSessionRepository.AddAsync(chatSession, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Created chat session {ChatSessionId}.", chatSession.Id);
         return new CreateChatSessionResponse(chatSession.Id, chatSession.CreatedAtUtc);
     }
 
@@ -34,6 +37,7 @@ public sealed class ChatService(
         }
 
         var messages = await messageRepository.ListByChatSessionAsync(chatSessionId, cancellationToken);
+        logger.LogInformation("Loaded chat session {ChatSessionId} with {MessageCount} messages.", chatSessionId, messages.Count);
         return new ChatSessionResponse(
             chatSession.Id,
             chatSession.CreatedAtUtc,
@@ -71,6 +75,11 @@ public sealed class ChatService(
         chatSession.Touch(userMessage.CreatedAtUtc);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        logger.LogInformation(
+            "Processing chat message for session {ChatSessionId} with {CitationCount} retrieved citations.",
+            chatSessionId,
+            citations.Length);
+
         var promptMessages = BuildPrompt(existingMessages, retrieval, normalizedContent);
         var completion = await chatModel.GenerateAsync(new ChatCompletionRequest(promptMessages), cancellationToken);
         var assistantCreatedAtUtc = timeProvider.GetUtcNow();
@@ -87,6 +96,12 @@ public sealed class ChatService(
         await messageRepository.AddAsync(assistantMessage, cancellationToken);
         chatSession.Touch(assistantCreatedAtUtc);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation(
+            "Completed chat response for session {ChatSessionId} using provider {Provider} and model {Model}.",
+            chatSessionId,
+            completion.Provider,
+            completion.Model);
 
         return MapMessage(assistantMessage);
     }

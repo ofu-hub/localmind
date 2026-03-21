@@ -5,11 +5,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\\..\\LocalMind.SharedKernel\\LocalMind.SharedKernel.csproj" />
-    <ProjectReference Include="..\\LocalMind.Modules.Indexing\\LocalMind.Modules.Indexing.csproj" />
+    <ProjectReference Include="..\..\LocalMind.SharedKernel\LocalMind.SharedKernel.csproj" />
+    <ProjectReference Include="..\LocalMind.Modules.Indexing\LocalMind.Modules.Indexing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
   </ItemGroup>
 </Project>

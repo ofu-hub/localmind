@@ -1,5 +1,6 @@
 using LocalMind.Modules.Settings.Abstractions;
 using LocalMind.Modules.Settings.Domain;
+using Microsoft.Extensions.Logging;
 
 namespace LocalMind.Modules.Settings.Application;
 
@@ -7,7 +8,8 @@ public sealed class AiSettingsService(
     IAiSettingsRepository repository,
     ISettingsUnitOfWork unitOfWork,
     IAiDefaultsProvider defaultsProvider,
-    TimeProvider timeProvider) : IAiSettingsService, IAiSettingsResolver
+    TimeProvider timeProvider,
+    ILogger<AiSettingsService> logger) : IAiSettingsService, IAiSettingsResolver
 {
     private static readonly HashSet<string> SupportedProviders = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -20,6 +22,7 @@ public sealed class AiSettingsService(
         if (settings is null)
         {
             var defaults = defaultsProvider.GetDefaults();
+            logger.LogInformation("Returning default AI settings from configuration.");
             return new AiSettingsResponse(
                 defaults.ChatProvider,
                 defaults.ChatModel,
@@ -29,6 +32,7 @@ public sealed class AiSettingsService(
                 false);
         }
 
+        logger.LogInformation("Returning persisted AI settings updated at {UpdatedAtUtc}.", settings.UpdatedAtUtc);
         return Map(settings, true);
     }
 
@@ -43,10 +47,12 @@ public sealed class AiSettingsService(
         {
             settings = AiSettings.Create(command.ChatProvider, command.ChatModel, command.EmbeddingProvider, command.EmbeddingModel, now);
             await repository.AddAsync(settings, cancellationToken);
+            logger.LogInformation("Persisting AI settings for the first time.");
         }
         else
         {
             settings.Update(command.ChatProvider, command.ChatModel, command.EmbeddingProvider, command.EmbeddingModel, now);
+            logger.LogInformation("Updating persisted AI settings.");
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
