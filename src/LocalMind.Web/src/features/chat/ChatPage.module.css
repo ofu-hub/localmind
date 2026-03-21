@@ -8,14 +8,19 @@
 .hero {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 2rem;
-  padding: 2rem;
+  padding: 1.75rem 2rem;
   border-radius: 1.75rem;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.62)),
     radial-gradient(circle at top right, rgba(59, 149, 219, 0.16), transparent 38%);
   border: 1px solid var(--surface-border);
   box-shadow: var(--shadow-md);
+}
+
+.heroContent {
+  max-width: 58rem;
 }
 
 .eyebrow,
@@ -30,7 +35,7 @@
 
 .title {
   margin: 0.8rem 0 0;
-  max-width: 20ch;
+  max-width: 18ch;
   font-size: clamp(2rem, 3vw, 3rem);
   line-height: 1.02;
 }
@@ -59,7 +64,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
+  grid-template-columns: minmax(360px, 420px) minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
 }
@@ -123,6 +128,28 @@
   color: var(--text-muted);
 }
 
+.selectorSearch {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.selectorSearchLabel {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.selectorSearch input {
+  width: 100%;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1rem;
+  border: 1px solid rgba(17, 44, 69, 0.12);
+  background: rgba(255, 255, 255, 0.88);
+  color: #12263b;
+}
+
 .selectedPills {
   display: flex;
   flex-wrap: wrap;
@@ -142,7 +169,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-  max-height: 31rem;
+  max-height: 35rem;
   overflow: auto;
 }
 
@@ -151,7 +178,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.8rem;
   align-items: start;
-  padding: 0.9rem;
+  padding: 0.95rem;
   border-radius: 1rem;
   border: 1px solid rgba(17, 44, 69, 0.08);
   background: rgba(255, 255, 255, 0.68);
@@ -169,6 +196,7 @@
 .documentName {
   display: block;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .workspaceHeader {
@@ -269,7 +297,8 @@
 .primaryAction {
   border: 0;
   border-radius: 999px;
-  padding: 0.9rem 1.2rem;
+  padding: 0.95rem 1.3rem;
+  white-space: nowrap;
   background: linear-gradient(180deg, #0f659f, #0a4f81);
   color: #f9fbff;
   font-weight: 700;
@@ -349,7 +378,12 @@
 
   .hero {
     flex-direction: column;
+    align-items: stretch;
     padding: 1.35rem;
+  }
+
+  .primaryAction {
+    align-self: flex-start;
   }
 
   .workspaceHeader,

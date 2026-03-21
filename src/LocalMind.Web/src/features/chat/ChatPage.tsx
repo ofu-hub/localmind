@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+﻿import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import clsx from "clsx";
 import { createChatSession, getChatSession, postChatMessage, type ChatCitation, type ChatMessage } from "../../shared/api/chat";
 import { listDocuments } from "../../shared/api/documents";
 import { ApiError } from "../../shared/api/http";
+import { useI18n } from "../../shared/i18n/I18nProvider";
 import { formatDateTime } from "../../shared/utils/format";
 import styles from "./ChatPage.module.css";
 
@@ -16,8 +17,10 @@ export function ChatPage() {
   const { sessionId } = useParams();
   const queryClient = useQueryClient();
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const { locale, t } = useI18n();
 
   const [composerValue, setComposerValue] = useState("");
+  const [selectorQuery, setSelectorQuery] = useState("");
   const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>([]);
   const [flashMessage, setFlashMessage] = useState<string | null>(null);
 
@@ -47,7 +50,7 @@ export function ChatPage() {
   const createSessionMutation = useMutation({
     mutationFn: createChatSession,
     onSuccess: (response) => {
-      setFlashMessage("New chat session created.");
+      setFlashMessage(t("chat.flash.sessionCreated"));
       navigate(`/chat/${response.chatSessionId}`);
     }
   });
@@ -61,12 +64,20 @@ export function ChatPage() {
       }),
     onSuccess: async () => {
       setComposerValue("");
-      setFlashMessage("Answer generated from the current retrieval scope.");
+      setFlashMessage(t("chat.flash.answerGenerated"));
       await queryClient.invalidateQueries({ queryKey: ["chat", "session", sessionId] });
     }
   });
 
   const availableDocuments = useMemo(() => documentsQuery.data?.items ?? [], [documentsQuery.data]);
+  const filteredDocuments = useMemo(() => {
+    const normalized = selectorQuery.trim().toLowerCase();
+    if (!normalized) {
+      return availableDocuments;
+    }
+
+    return availableDocuments.filter((document) => document.fileName.toLowerCase().includes(normalized));
+  }, [availableDocuments, selectorQuery]);
 
   const selectedDocuments = useMemo(
     () => availableDocuments.filter((document) => selectedDocumentIds.includes(document.documentId)),
@@ -81,9 +92,7 @@ export function ChatPage() {
 
   const handleToggleDocument = (documentId: string) => {
     setSelectedDocumentIds((current) =>
-      current.includes(documentId)
-        ? current.filter((value) => value !== documentId)
-        : [...current, documentId]
+      current.includes(documentId) ? current.filter((value) => value !== documentId) : [...current, documentId]
     );
   };
 
@@ -101,17 +110,18 @@ export function ChatPage() {
   };
 
   const mutationError = createSessionMutation.error ?? sendMessageMutation.error;
+  const scopeMeta =
+    selectedDocumentIds.length === 0
+      ? t("common.globalScope")
+      : t("chat.scope.selected", { count: selectedDocumentIds.length });
 
   return (
     <section className={styles.page}>
       <header className={styles.hero}>
-        <div>
-          <span className={styles.eyebrow}>Chat</span>
-          <h2 className={styles.title}>Ask grounded questions against the document scope you actually intend.</h2>
-          <p className={styles.description}>
-            LocalMind chat works best when retrieval is constrained to the right source set. Keep citations visible and
-            use the document selector as part of the workflow, not as an afterthought.
-          </p>
+        <div className={styles.heroContent}>
+          <span className={styles.eyebrow}>{t("chat.eyebrow")}</span>
+          <h2 className={styles.title}>{t("chat.title")}</h2>
+          <p className={styles.description}>{t("chat.description")}</p>
         </div>
 
         <button
@@ -122,7 +132,7 @@ export function ChatPage() {
           }}
           disabled={createSessionMutation.isPending}
         >
-          {createSessionMutation.isPending ? "Creating..." : "New Session"}
+          {createSessionMutation.isPending ? t("chat.creatingSession") : t("chat.newSession")}
         </button>
       </header>
 
@@ -133,17 +143,22 @@ export function ChatPage() {
         <aside className={styles.selectorPanel}>
           <div className={styles.panelHeader}>
             <div>
-              <p className={styles.panelLabel}>Retrieval Scope</p>
-              <h3 className={styles.panelTitle}>Available documents</h3>
+              <p className={styles.panelLabel}>{t("chat.scope.label")}</p>
+              <h3 className={styles.panelTitle}>{t("chat.scope.title")}</h3>
             </div>
-            <span className={styles.scopeMeta}>
-              {selectedDocumentIds.length === 0 ? "Global scope" : `${selectedDocumentIds.length} selected`}
-            </span>
+            <span className={styles.scopeMeta}>{scopeMeta}</span>
           </div>
 
-          <p className={styles.scopeDescription}>
-            Leave the selection empty to query across all indexed documents, or narrow the scope before you ask.
-          </p>
+          <p className={styles.scopeDescription}>{t("chat.scope.description")}</p>
+
+          <label className={styles.selectorSearch}>
+            <span className={styles.selectorSearchLabel}>{t("common.searchDocuments")}</span>
+            <input
+              value={selectorQuery}
+              onChange={(event) => setSelectorQuery(event.target.value)}
+              placeholder={t("common.searchPlaceholderDocuments")}
+            />
+          </label>
 
           {selectedDocuments.length > 0 ? (
             <div className={styles.selectedPills}>
@@ -163,28 +178,22 @@ export function ChatPage() {
           {documentsQuery.isLoading ? (
             <LoadingState compact />
           ) : documentsQuery.isError ? (
-            <ErrorState title="Could not load document scope" detail={getErrorMessage(documentsQuery.error)} compact />
+            <ErrorState title={t("chat.scope.errorTitle")} detail={getErrorMessage(documentsQuery.error, t)} compact />
           ) : availableDocuments.length === 0 ? (
-            <EmptyState
-              title="No indexed documents yet"
-              detail="Return to Documents and wait until at least one document reaches the Available state."
-              compact
-            />
+            <EmptyState title={t("chat.scope.emptyTitle")} detail={t("chat.scope.emptyDetail")} compact />
+          ) : filteredDocuments.length === 0 ? (
+            <EmptyState title={t("common.scopeFilterEmptyTitle")} detail={t("common.scopeFilterEmptyDetail")} compact />
           ) : (
             <div className={styles.documentList}>
-              {availableDocuments.map((document) => {
+              {filteredDocuments.map((document) => {
                 const checked = selectedDocumentIds.includes(document.documentId);
                 return (
                   <label key={document.documentId} className={clsx(styles.documentOption, checked && styles.documentOptionChecked)}>
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => handleToggleDocument(document.documentId)}
-                    />
+                    <input type="checkbox" checked={checked} onChange={() => handleToggleDocument(document.documentId)} />
                     <div>
                       <span className={styles.documentName}>{document.fileName}</span>
                       <span className={styles.documentMeta}>
-                        {document.contentType} - {formatDateTime(document.updatedAtUtc)}
+                        {document.contentType} - {formatDateTime(document.updatedAtUtc, locale)}
                       </span>
                     </div>
                   </label>
@@ -196,40 +205,31 @@ export function ChatPage() {
 
         <div className={styles.workspace}>
           {!sessionId ? (
-            <EmptyState
-              title="No active session yet"
-              detail="Create a new session to start a citation-aware conversation over your indexed documents."
-            />
+            <EmptyState title={t("chat.workspace.noSessionTitle")} detail={t("chat.workspace.noSessionDetail")} />
           ) : sessionQuery.isLoading ? (
             <LoadingState />
           ) : sessionQuery.isError ? (
-            <ErrorState title="Could not load chat session" detail={getErrorMessage(sessionQuery.error)} />
+            <ErrorState title={t("chat.workspace.errorTitle")} detail={getErrorMessage(sessionQuery.error, t)} />
           ) : !sessionQuery.data ? (
-            <EmptyState title="Session not found" detail="The selected chat session is no longer available." />
+            <EmptyState title={t("chat.workspace.missingTitle")} detail={t("chat.workspace.missingDetail")} />
           ) : (
             <>
               <div className={styles.workspaceHeader}>
                 <div>
-                  <p className={styles.panelLabel}>Current Session</p>
-                  <h3 className={styles.panelTitle}>Citation-aware RAG workspace</h3>
+                  <p className={styles.panelLabel}>{t("chat.workspace.label")}</p>
+                  <h3 className={styles.panelTitle}>{t("chat.workspace.title")}</h3>
                 </div>
                 <div className={styles.sessionMeta}>
-                  <span>Created {formatDateTime(sessionQuery.data.createdAtUtc)}</span>
-                  <span>Updated {formatDateTime(sessionQuery.data.updatedAtUtc)}</span>
+                  <span>{t("chat.workspace.created", { value: formatDateTime(sessionQuery.data.createdAtUtc, locale) })}</span>
+                  <span>{t("chat.workspace.updated", { value: formatDateTime(sessionQuery.data.updatedAtUtc, locale) })}</span>
                 </div>
               </div>
 
               <div className={styles.messageStream}>
                 {sessionQuery.data.messages.length === 0 ? (
-                  <EmptyState
-                    title="Your session is ready"
-                    detail="Ask a focused question. If the answer should come from a specific file, narrow the scope first."
-                    compact
-                  />
+                  <EmptyState title={t("chat.workspace.readyTitle")} detail={t("chat.workspace.readyDetail")} compact />
                 ) : (
-                  sessionQuery.data.messages.map((message) => (
-                    <MessageCard key={message.messageId} message={message} />
-                  ))
+                  sessionQuery.data.messages.map((message) => <MessageCard key={message.messageId} message={message} />)
                 )}
                 <div ref={messagesEndRef} />
               </div>
@@ -238,21 +238,23 @@ export function ChatPage() {
                 <textarea
                   value={composerValue}
                   onChange={(event) => setComposerValue(event.target.value)}
-                  placeholder="Ask a grounded question about the selected documents..."
+                  placeholder={t("chat.composer.placeholder")}
                   rows={4}
                   disabled={sendMessageMutation.isPending}
                 />
                 <div className={styles.composerFooter}>
                   <div className={styles.composerMeta}>
-                    <span>Top K: {defaultTopK}</span>
-                    <span>{selectedDocumentIds.length === 0 ? "Using all indexed documents" : "Scoped to selected documents"}</span>
+                    <span>{t("chat.composer.topK", { count: defaultTopK })}</span>
+                    <span>
+                      {selectedDocumentIds.length === 0 ? t("chat.composer.scopeAll") : t("chat.composer.scopeFiltered")}
+                    </span>
                   </div>
                   <button
                     type="submit"
                     className={styles.primaryAction}
                     disabled={sendMessageMutation.isPending || !composerValue.trim() || !sessionId}
                   >
-                    {sendMessageMutation.isPending ? "Thinking..." : "Send Message"}
+                    {sendMessageMutation.isPending ? t("chat.composer.sending") : t("chat.composer.send")}
                   </button>
                 </div>
               </form>
@@ -269,20 +271,17 @@ type MessageCardProps = {
 };
 
 function MessageCard({ message }: MessageCardProps) {
+  const { locale, t } = useI18n();
   const isAssistant = message.role === 2;
 
   return (
     <article className={clsx(styles.messageCard, isAssistant ? styles.assistantMessage : styles.userMessage)}>
       <div className={styles.messageHeader}>
         <div>
-          <span className={styles.messageRole}>{isAssistant ? "Assistant" : "You"}</span>
-          <span className={styles.messageTimestamp}>{formatDateTime(message.createdAtUtc)}</span>
+          <span className={styles.messageRole}>{isAssistant ? t("chat.message.assistant") : t("chat.message.user")}</span>
+          <span className={styles.messageTimestamp}>{formatDateTime(message.createdAtUtc, locale)}</span>
         </div>
-        {isAssistant && message.provider && message.model ? (
-          <span className={styles.modelMeta}>
-            {message.provider} - {message.model}
-          </span>
-        ) : null}
+        {isAssistant && message.provider && message.model ? <span className={styles.modelMeta}>{`${message.provider} - ${message.model}`}</span> : null}
       </div>
 
       <p className={styles.messageContent}>{message.content}</p>
@@ -303,13 +302,15 @@ type CitationCardProps = {
 };
 
 function CitationCard({ citation }: CitationCardProps) {
+  const { t } = useI18n();
+
   return (
     <Link className={styles.citationCard} to={`/documents/${citation.documentId}`}>
       <div className={styles.citationHeader}>
         <span className={styles.citationFile}>{citation.fileName}</span>
         <span className={styles.citationMeta}>
-          Chunk {citation.chunkIndex}
-          {citation.pageNumber ? ` - Page ${citation.pageNumber}` : ""}
+          {t("chat.citation.chunk", { chunkIndex: citation.chunkIndex })}
+          {citation.pageNumber ? ` - ${t("chat.citation.page", { pageNumber: citation.pageNumber })}` : ""}
         </span>
       </div>
       <p className={styles.citationSnippet}>{citation.snippet}</p>
@@ -367,17 +368,20 @@ type MutationErrorBannerProps = {
 };
 
 function MutationErrorBanner({ error }: MutationErrorBannerProps) {
+  const { t } = useI18n();
+
   if (!error) {
     return null;
   }
 
-  return <div className={styles.errorBanner}>{getErrorMessage(error)}</div>;
+  return <div className={styles.errorBanner}>{getErrorMessage(error, t)}</div>;
 }
 
-function getErrorMessage(error: Error): string {
+function getErrorMessage(error: Error, t: ReturnType<typeof useI18n>["t"]): string {
   if (error instanceof ApiError) {
     return error.message;
   }
 
-  return "An unexpected error occurred while talking to the LocalMind API.";
+  return t("errors.unexpected");
 }
+

@@ -6,13 +6,17 @@
 }
 
 .hero {
-  padding: 2rem;
+  padding: 1.75rem 2rem;
   border-radius: 1.75rem;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.62)),
     radial-gradient(circle at top right, rgba(59, 149, 219, 0.16), transparent 38%);
   border: 1px solid var(--surface-border);
   box-shadow: var(--shadow-md);
+}
+
+.heroContent {
+  max-width: 58rem;
 }
 
 .eyebrow,
@@ -27,7 +31,7 @@
 
 .title {
   margin: 0.8rem 0 0;
-  max-width: 18ch;
+  max-width: 16ch;
   font-size: clamp(2rem, 3vw, 3rem);
   line-height: 1.02;
 }
@@ -160,6 +164,7 @@
   border: 0;
   border-radius: 999px;
   padding: 0.9rem 1.2rem;
+  white-space: nowrap;
   background: linear-gradient(180deg, #0f659f, #0a4f81);
   color: #f9fbff;
   font-weight: 700;

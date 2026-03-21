@@ -8,14 +8,19 @@
 .hero {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 2rem;
-  padding: 2rem;
+  padding: 1.75rem 2rem;
   border-radius: 1.75rem;
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.84), rgba(255, 255, 255, 0.62)),
     radial-gradient(circle at top right, rgba(59, 149, 219, 0.16), transparent 38%);
   border: 1px solid var(--surface-border);
   box-shadow: var(--shadow-md);
+}
+
+.heroContent {
+  max-width: 56rem;
 }
 
 .eyebrow,
@@ -30,7 +35,7 @@
 
 .title {
   margin: 0.8rem 0 0;
-  max-width: 18ch;
+  max-width: 16ch;
   font-size: clamp(2rem, 3vw, 3rem);
   line-height: 1.02;
 }
@@ -48,8 +53,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 11rem;
-  padding: 1rem 1.3rem;
+  align-self: center;
+  min-width: 12rem;
+  min-height: 3.5rem;
+  padding: 1rem 1.4rem;
   border-radius: 999px;
   background: linear-gradient(180deg, #0f659f, #0a4f81);
   color: #f9fbff;
@@ -114,9 +121,16 @@
 
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 1rem;
   align-items: start;
+}
+
+.gridSingleColumn {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gridWithPanel {
+  grid-template-columns: minmax(0, 1fr) 380px;
 }
 
 .listCard,
@@ -173,6 +187,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 
 .table th,
@@ -191,12 +206,17 @@
   font-weight: 700;
 }
 
+.table th:first-child,
+.table td:first-child {
+  width: 48%;
+}
+
 .selectedRow {
   background: rgba(36, 113, 173, 0.06);
 }
 
 .actionsColumn {
-  width: 1%;
+  width: 170px;
   white-space: nowrap;
 }
 
@@ -209,10 +229,12 @@
   border: 0;
   background: transparent;
   color: inherit;
+  text-align: left;
 }
 
 .documentName {
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .documentMeta,
@@ -233,11 +255,16 @@
 .panelActions {
   display: flex;
   gap: 0.65rem;
-  flex-wrap: wrap;
+  align-items: center;
+}
+
+.rowActions {
+  flex-wrap: nowrap;
 }
 
 .panelActions {
   margin-top: 1.25rem;
+  flex-wrap: wrap;
 }
 
 .primaryAction,
@@ -248,6 +275,7 @@
   border: 0;
   border-radius: 999px;
   padding: 0.68rem 1rem;
+  white-space: nowrap;
   transition: transform 120ms ease, opacity 120ms ease;
 }
 
@@ -274,7 +302,8 @@
   padding: 0;
   background: rgba(17, 44, 69, 0.06);
   color: #17324f;
-  font-size: 1.25rem;
+  font-size: 1.4rem;
+  line-height: 1;
 }
 
 .primaryAction:hover,
@@ -447,7 +476,7 @@
 }
 
 @media (max-width: 1180px) {
-  .grid {
+  .gridWithPanel {
     grid-template-columns: 1fr;
   }
 
@@ -463,10 +492,16 @@
 
   .hero {
     flex-direction: column;
+    align-items: stretch;
     padding: 1.35rem;
   }
 
-  .toolbar {
+  .uploadButton {
+    align-self: flex-start;
+  }
+
+  .toolbar,
+  .detailGrid {
     grid-template-columns: 1fr;
   }
 
@@ -475,8 +510,10 @@
     display: none;
   }
 
-  .detailGrid {
-    grid-template-columns: 1fr;
+  .rowActions,
+  .cardHeader,
+  .sectionHeader {
+    flex-wrap: wrap;
   }
 
   .cardHeader,

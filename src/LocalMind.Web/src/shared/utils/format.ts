@@ -1,13 +1,14 @@
 import type { DocumentStatus, IndexingJobStatus } from "../api/documents";
+import type { TranslationKey } from "../i18n/translations";
 
-export function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat("en", {
+export function formatDateTime(value: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short"
   }).format(new Date(value));
 }
 
-export function formatFileSize(bytes: number): string {
+export function formatFileSize(bytes: number, locale: string): string {
   if (bytes < 1024) {
     return `${bytes} B`;
   }
@@ -21,23 +22,26 @@ export function formatFileSize(bytes: number): string {
     unitIndex += 1;
   }
 
-  return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unitIndex]}`;
+  return `${new Intl.NumberFormat(locale, {
+    minimumFractionDigits: value >= 10 ? 0 : 1,
+    maximumFractionDigits: value >= 10 ? 0 : 1
+  }).format(value)} ${units[unitIndex]}`;
 }
 
-export function getDocumentStatusLabel(status: DocumentStatus): string {
+export function getDocumentStatusKey(status: DocumentStatus): TranslationKey {
   switch (status) {
     case 1:
-      return "Uploaded";
+      return "status.document.uploaded";
     case 2:
-      return "Processing";
+      return "status.document.processing";
     case 3:
-      return "Available";
+      return "status.document.available";
     case 4:
-      return "Failed";
+      return "status.document.failed";
     case 5:
-      return "Deleted";
+      return "status.document.deleted";
     default:
-      return "Unknown";
+      return "status.document.unknown";
   }
 }
 
@@ -58,18 +62,18 @@ export function getDocumentStatusTone(status: DocumentStatus): "neutral" | "succ
   }
 }
 
-export function getIndexingStatusLabel(status: IndexingJobStatus): string {
+export function getIndexingStatusKey(status: IndexingJobStatus): TranslationKey {
   switch (status) {
     case 1:
-      return "Pending";
+      return "status.indexing.pending";
     case 2:
-      return "Processing";
+      return "status.indexing.processing";
     case 3:
-      return "Completed";
+      return "status.indexing.completed";
     case 4:
-      return "Failed";
+      return "status.indexing.failed";
     default:
-      return "Unknown";
+      return "status.indexing.unknown";
   }
 }
 

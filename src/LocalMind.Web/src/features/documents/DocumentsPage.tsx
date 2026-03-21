@@ -4,46 +4,48 @@ import { useNavigate, useParams } from "react-router-dom";
 import clsx from "clsx";
 import {
   deleteDocument,
-  DocumentStatus,
   getDocument,
   listDocuments,
   reindexDocument,
   uploadDocument,
   type DocumentDetails,
-  type DocumentListItem
+  type DocumentListItem,
+  type DocumentStatus
 } from "../../shared/api/documents";
 import { ApiError } from "../../shared/api/http";
+import { useI18n } from "../../shared/i18n/I18nProvider";
 import {
   formatDateTime,
   formatFileSize,
-  getDocumentStatusLabel,
+  getDocumentStatusKey,
   getDocumentStatusTone,
-  getIndexingStatusLabel,
+  getIndexingStatusKey,
   getIndexingStatusTone
 } from "../../shared/utils/format";
 import styles from "./DocumentsPage.module.css";
 
 const pageSize = 10;
 
-const statusOptions: Array<{ value: "all" | DocumentStatus; label: string }> = [
-  { value: "all", label: "All statuses" },
-  { value: 1, label: "Uploaded" },
-  { value: 2, label: "Processing" },
-  { value: 3, label: "Available" },
-  { value: 4, label: "Failed" },
-  { value: 5, label: "Deleted" }
-];
-
 export function DocumentsPage() {
   const navigate = useNavigate();
   const { documentId } = useParams();
   const queryClient = useQueryClient();
+  const { locale, t } = useI18n();
 
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | DocumentStatus>("all");
   const [page, setPage] = useState(1);
   const [flashMessage, setFlashMessage] = useState<string | null>(null);
   const deferredQuery = useDeferredValue(query);
+
+  const statusOptions: Array<{ value: "all" | DocumentStatus; label: string }> = [
+    { value: "all", label: t("documents.status.all") },
+    { value: 1, label: t("documents.status.uploaded") },
+    { value: 2, label: t("documents.status.processing") },
+    { value: 3, label: t("documents.status.available") },
+    { value: 4, label: t("documents.status.failed") },
+    { value: 5, label: t("documents.status.deleted") }
+  ];
 
   const documentsQuery = useQuery({
     queryKey: ["documents", page, pageSize, deferredQuery, status],
@@ -65,6 +67,7 @@ export function DocumentsPage() {
   });
 
   const documents = documentsQuery.data;
+  const hasDetailsPanel = Boolean(documentId);
 
   const totalPages = useMemo(() => {
     if (!documents) {
@@ -83,7 +86,7 @@ export function DocumentsPage() {
   const uploadMutation = useMutation({
     mutationFn: uploadDocument,
     onSuccess: (response) => {
-      setFlashMessage(`Uploaded ${response.fileName}. Background indexing is now queued.`);
+      setFlashMessage(t("documents.flash.uploaded", { fileName: response.fileName }));
       void queryClient.invalidateQueries({ queryKey: ["documents"] });
       navigate(`/documents/${response.documentId}`);
     }
@@ -92,7 +95,7 @@ export function DocumentsPage() {
   const reindexMutation = useMutation({
     mutationFn: reindexDocument,
     onSuccess: (response) => {
-      setFlashMessage(`Reindex queued for document ${response.documentId}.`);
+      setFlashMessage(t("documents.flash.reindexQueued", { documentId: response.documentId }));
       void queryClient.invalidateQueries({ queryKey: ["documents"] });
       void queryClient.invalidateQueries({ queryKey: ["documents", "details", response.documentId] });
     }
@@ -101,7 +104,7 @@ export function DocumentsPage() {
   const deleteMutation = useMutation({
     mutationFn: deleteDocument,
     onSuccess: (_, deletedDocumentId) => {
-      setFlashMessage("Document deleted and cleanup completed.");
+      setFlashMessage(t("documents.flash.deleted"));
       void queryClient.invalidateQueries({ queryKey: ["documents"] });
       void queryClient.removeQueries({ queryKey: ["documents", "details", deletedDocumentId] });
       if (documentId === deletedDocumentId) {
@@ -129,7 +132,12 @@ export function DocumentsPage() {
   };
 
   const handleDelete = async (targetDocument: DocumentListItem | DocumentDetails) => {
-    const confirmed = window.confirm(`Delete ${targetDocument.fileName}? This removes local file storage, metadata, and vectors.`);
+    const confirmed = window.confirm(
+      t("documents.deleteConfirm", {
+        fileName: targetDocument.fileName
+      })
+    );
+
     if (!confirmed) {
       return;
     }
@@ -142,13 +150,10 @@ export function DocumentsPage() {
   return (
     <section className={styles.page}>
       <header className={styles.hero}>
-        <div>
-          <span className={styles.eyebrow}>Documents</span>
-          <h2 className={styles.title}>Operate the document pipeline without leaving the product surface.</h2>
-          <p className={styles.description}>
-            Upload source files, watch indexing states settle, and inspect the latest lifecycle details before moving
-            into search and chat.
-          </p>
+        <div className={styles.heroContent}>
+          <span className={styles.eyebrow}>{t("documents.eyebrow")}</span>
+          <h2 className={styles.title}>{t("documents.title")}</h2>
+          <p className={styles.description}>{t("documents.description")}</p>
         </div>
 
         <label className={styles.uploadButton}>
@@ -161,16 +166,16 @@ export function DocumentsPage() {
             }}
             disabled={uploadMutation.isPending}
           />
-          <span>{uploadMutation.isPending ? "Uploading..." : "Upload Document"}</span>
+          <span>{uploadMutation.isPending ? t("documents.uploading") : t("documents.upload")}</span>
         </label>
       </header>
 
       <div className={styles.toolbar}>
         <label className={styles.searchField}>
-          <span className={styles.fieldLabel}>Search by file name</span>
+          <span className={styles.fieldLabel}>{t("documents.searchLabel")}</span>
           <input
             value={query}
-            placeholder="Try: notes, contracts, launch-plan"
+            placeholder={t("documents.searchPlaceholder")}
             onChange={(event) => {
               setPage(1);
               setQuery(event.target.value);
@@ -179,12 +184,12 @@ export function DocumentsPage() {
         </label>
 
         <label className={styles.filterField}>
-          <span className={styles.fieldLabel}>Status</span>
+          <span className={styles.fieldLabel}>{t("documents.statusLabel")}</span>
           <select
             value={status}
             onChange={(event) => {
               setPage(1);
-              setStatus(event.target.value === "all" ? "all" : Number(event.target.value) as DocumentStatus);
+              setStatus(event.target.value === "all" ? "all" : (Number(event.target.value) as DocumentStatus));
             }}
           >
             {statusOptions.map((option) => (
@@ -199,38 +204,35 @@ export function DocumentsPage() {
       {flashMessage ? <div className={styles.flashMessage}>{flashMessage}</div> : null}
       <MutationErrorBanner error={uploadMutation.error ?? reindexMutation.error ?? deleteMutation.error} />
 
-      <div className={styles.grid}>
+      <div className={clsx(styles.grid, hasDetailsPanel ? styles.gridWithPanel : styles.gridSingleColumn)}>
         <div className={styles.listCard}>
           <div className={styles.cardHeader}>
             <div>
-              <p className={styles.cardLabel}>Library</p>
-              <h3 className={styles.cardTitle}>Tracked documents</h3>
+              <p className={styles.cardLabel}>{t("documents.libraryLabel")}</p>
+              <h3 className={styles.cardTitle}>{t("documents.libraryTitle")}</h3>
             </div>
             {documents ? (
-              <span className={styles.resultMeta}>{documents.totalCount} total</span>
+              <span className={styles.resultMeta}>{t("documents.libraryTotal", { count: documents.totalCount })}</span>
             ) : null}
           </div>
 
           {documentsQuery.isLoading ? (
             <DocumentsLoadingState />
           ) : documentsQuery.isError ? (
-            <ErrorState title="Could not load documents" detail={getErrorMessage(documentsQuery.error)} />
+            <ErrorState title={t("documents.error.listTitle")} detail={getErrorMessage(documentsQuery.error, t)} />
           ) : !documents || documents.items.length === 0 ? (
-            <EmptyState
-              title="No documents yet"
-              detail="Upload a PDF, TXT, or Markdown file to start the indexing pipeline."
-            />
+            <EmptyState title={t("documents.empty.title")} detail={t("documents.empty.detail")} />
           ) : (
             <>
               <div className={styles.tableWrap}>
                 <table className={styles.table}>
                   <thead>
                     <tr>
-                      <th>Document</th>
-                      <th>Status</th>
-                      <th>Indexing</th>
-                      <th>Updated</th>
-                      <th className={styles.actionsColumn}>Actions</th>
+                      <th>{t("documents.table.document")}</th>
+                      <th>{t("documents.table.status")}</th>
+                      <th>{t("documents.table.indexing")}</th>
+                      <th>{t("documents.table.updated")}</th>
+                      <th className={styles.actionsColumn}>{t("documents.table.actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -246,31 +248,33 @@ export function DocumentsPage() {
                             >
                               <span className={styles.documentName}>{item.fileName}</span>
                               <span className={styles.documentMeta}>
-                                {item.contentType} - {formatFileSize(item.sizeBytes)}
+                                {item.contentType} - {formatFileSize(item.sizeBytes, locale)}
                               </span>
                             </button>
                           </td>
                           <td>
                             <StatusBadge tone={getDocumentStatusTone(item.status)}>
-                              {getDocumentStatusLabel(item.status)}
+                              {t(getDocumentStatusKey(item.status))}
                             </StatusBadge>
                           </td>
                           <td>
                             {item.indexingJobStatus ? (
                               <div className={styles.indexingCell}>
                                 <StatusBadge tone={getIndexingStatusTone(item.indexingJobStatus)}>
-                                  {getIndexingStatusLabel(item.indexingJobStatus)}
+                                  {t(getIndexingStatusKey(item.indexingJobStatus))}
                                 </StatusBadge>
                                 <span className={styles.indexingMeta}>
-                                  {item.indexingAttemptCount ? `Attempt ${item.indexingAttemptCount}` : "No attempts yet"}
+                                  {item.indexingAttemptCount
+                                    ? t("documents.table.attempt", { count: item.indexingAttemptCount })
+                                    : t("documents.table.noAttemptsYet")}
                                 </span>
                               </div>
                             ) : (
-                              <span className={styles.mutedText}>No job yet</span>
+                              <span className={styles.mutedText}>{t("documents.table.noJobYet")}</span>
                             )}
                           </td>
                           <td>
-                            <span className={styles.documentMeta}>{formatDateTime(item.updatedAtUtc)}</span>
+                            <span className={styles.documentMeta}>{formatDateTime(item.updatedAtUtc, locale)}</span>
                           </td>
                           <td>
                             <div className={styles.rowActions}>
@@ -282,7 +286,7 @@ export function DocumentsPage() {
                                 }}
                                 disabled={reindexMutation.isPending || item.status === 5}
                               >
-                                Reindex
+                                {t("documents.action.reindex")}
                               </button>
                               <button
                                 type="button"
@@ -292,7 +296,7 @@ export function DocumentsPage() {
                                 }}
                                 disabled={deleteMutation.isPending}
                               >
-                                Delete
+                                {t("documents.action.delete")}
                               </button>
                             </div>
                           </td>
@@ -305,17 +309,15 @@ export function DocumentsPage() {
 
               <div className={styles.pagination}>
                 <button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page <= 1}>
-                  Previous
+                  {t("common.previous")}
                 </button>
-                <span>
-                  Page {page} of {totalPages}
-                </span>
+                <span>{t("common.pageOf", { page, totalPages })}</span>
                 <button
                   type="button"
                   onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                   disabled={page >= totalPages}
                 >
-                  Next
+                  {t("common.next")}
                 </button>
               </div>
             </>
@@ -323,7 +325,7 @@ export function DocumentsPage() {
         </div>
 
         <DocumentDetailsPanel
-          isOpen={Boolean(documentId)}
+          isOpen={hasDetailsPanel}
           document={selectedDocumentQuery.data}
           isLoading={selectedDocumentQuery.isLoading}
           error={selectedDocumentQuery.isError ? selectedDocumentQuery.error : null}
@@ -369,6 +371,8 @@ function DocumentDetailsPanel({
   isReindexing,
   isDeleting
 }: DocumentDetailsPanelProps) {
+  const { locale, t } = useI18n();
+
   if (!isOpen) {
     return null;
   }
@@ -377,57 +381,60 @@ function DocumentDetailsPanel({
     <aside className={styles.detailsPanel}>
       <div className={styles.detailsHeader}>
         <div>
-          <p className={styles.cardLabel}>Document Details</p>
-          <h3 className={styles.cardTitle}>{document?.fileName ?? "Loading..."}</h3>
+          <p className={styles.cardLabel}>{t("documents.details.label")}</p>
+          <h3 className={styles.cardTitle}>{document?.fileName ?? t("common.loading")}</h3>
         </div>
-        <button type="button" className={styles.closeButton} onClick={onClose} aria-label="Close details panel">
-          x
+        <button type="button" className={styles.closeButton} onClick={onClose} aria-label={t("documents.details.close")}>
+          Г—
         </button>
       </div>
 
       {isLoading ? (
         <DocumentsLoadingState compact />
       ) : error ? (
-        <ErrorState title="Could not load document details" detail={getErrorMessage(error)} compact />
+        <ErrorState title={t("documents.error.detailsTitle")} detail={getErrorMessage(error, t)} compact />
       ) : !document ? (
-        <EmptyState title="Document not found" detail="The selected document is no longer available." compact />
+        <EmptyState title={t("documents.details.notFoundTitle")} detail={t("documents.details.notFoundDetail")} compact />
       ) : (
         <>
           <div className={styles.detailsStack}>
             <div className={styles.heroTile}>
               <StatusBadge tone={getDocumentStatusTone(document.status)}>
-                {getDocumentStatusLabel(document.status)}
+                {t(getDocumentStatusKey(document.status))}
               </StatusBadge>
               <p className={styles.heroMeta}>
-                {document.contentType} - {formatFileSize(document.sizeBytes)}
+                {document.contentType} - {formatFileSize(document.sizeBytes, locale)}
               </p>
             </div>
 
             <DetailGrid
               items={[
-                { label: "Created", value: formatDateTime(document.createdAtUtc) },
-                { label: "Updated", value: formatDateTime(document.updatedAtUtc) },
-                { label: "Last indexed", value: formatNullableDate(document.lastIndexedAtUtc) },
-                { label: "Indexed chunks", value: String(document.indexedChunkCount) }
+                { label: t("documents.details.created"), value: formatDateTime(document.createdAtUtc, locale) },
+                { label: t("documents.details.updated"), value: formatDateTime(document.updatedAtUtc, locale) },
+                { label: t("documents.details.lastIndexed"), value: formatNullableDate(document.lastIndexedAtUtc, locale, t) },
+                { label: t("documents.details.indexedChunks"), value: String(document.indexedChunkCount) }
               ]}
             />
 
             <section className={styles.section}>
               <div className={styles.sectionHeader}>
-                <h4>Latest indexing job</h4>
+                <h4>{t("documents.details.latestJob")}</h4>
                 {document.indexingJobStatus ? (
                   <StatusBadge tone={getIndexingStatusTone(document.indexingJobStatus)}>
-                    {getIndexingStatusLabel(document.indexingJobStatus)}
+                    {t(getIndexingStatusKey(document.indexingJobStatus))}
                   </StatusBadge>
                 ) : null}
               </div>
 
               <DetailGrid
                 items={[
-                  { label: "Job ID", value: document.indexingJobId ?? "None" },
-                  { label: "Attempts", value: document.indexingAttemptCount?.toString() ?? "0" },
-                  { label: "Completed", value: formatNullableDate(document.indexingCompletedAtUtc) },
-                  { label: "Failure", value: document.indexingErrorMessage ?? document.failureReason ?? "None" }
+                  { label: t("documents.details.jobId"), value: document.indexingJobId ?? t("common.none") },
+                  { label: t("documents.details.attempts"), value: document.indexingAttemptCount?.toString() ?? "0" },
+                  { label: t("documents.details.completed"), value: formatNullableDate(document.indexingCompletedAtUtc, locale, t) },
+                  {
+                    label: t("documents.details.failure"),
+                    value: document.indexingErrorMessage ?? document.failureReason ?? t("common.none")
+                  }
                 ]}
               />
             </section>
@@ -435,10 +442,10 @@ function DocumentDetailsPanel({
 
           <div className={styles.panelActions}>
             <button type="button" className={styles.primaryAction} onClick={onReindex} disabled={isReindexing || isDeleting}>
-              {isReindexing ? "Reindexing..." : "Reindex"}
+              {isReindexing ? t("documents.action.reindexing") : t("documents.action.reindex")}
             </button>
             <button type="button" className={styles.dangerAction} onClick={onDelete} disabled={isDeleting}>
-              {isDeleting ? "Deleting..." : "Delete"}
+              {isDeleting ? t("documents.action.deleting") : t("documents.action.delete")}
             </button>
           </div>
         </>
@@ -522,31 +529,35 @@ type MutationErrorBannerProps = {
 };
 
 function MutationErrorBanner({ error }: MutationErrorBannerProps) {
+  const { t } = useI18n();
+
   if (!error) {
     return null;
   }
 
-  return <div className={styles.errorBanner}>{getErrorMessage(error)}</div>;
+  return <div className={styles.errorBanner}>{getErrorMessage(error, t)}</div>;
 }
 
-function getErrorMessage(error: Error): string {
+function getErrorMessage(
+  error: Error,
+  t: (key: "errors.unexpected", values?: Record<string, string | number>) => string
+): string {
   if (error instanceof ApiError) {
     return error.message;
   }
 
-  return "An unexpected error occurred while talking to the LocalMind API.";
+  return t("errors.unexpected");
 }
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function formatNullableDate(value: string | null): string {
-  return value ? formatDateTime(value) : "Not available";
+function formatNullableDate(
+  value: string | null,
+  locale: string,
+  t: (key: "common.notAvailable", values?: Record<string, string | number>) => string
+): string {
+  return value ? formatDateTime(value, locale) : t("common.notAvailable");
 }
-
-
-
-
-
 
